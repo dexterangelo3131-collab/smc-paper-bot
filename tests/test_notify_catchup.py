@@ -63,19 +63,21 @@ def test_notify_messages_and_heartbeat(tmp_path, monkeypatch):
     closed = [dict(strategy="ptrend4h_ls", symbol="ETH-USDT", direction=1, exit_kind="stop", exit=1500, r=1.8, pnl=9.0)]
     now = datetime(2026, 12, 18, 2, 0, tzinfo=timezone.utc)  # 10 AM SGT
     monkeypatch.setattr("smc_bot.sniper._live_heads_up", lambda *a, **k: [])
+    monkeypatch.setattr("smc_bot.sniper_models.run", lambda *a, **k: [])
+    monkeypatch.setattr("smc_bot.sniper_models.context", lambda *a, **k: dict(d1=1, h4=1, lo=40000.0, hi=60000.0, pd=0.6, price=50000.0))
     msgs = notify.after_run(["OPEN ptrend4h_ls BTC-USDT LONG @ 50000, stop 47000"], closed,
                             {"status": "OK"}, led, now=now, missed_hours=9)
-    assert any("PAPER TRADE" in m and "CLOSE ptrend4h_ls ETH-USDT" in m and "+1.80R" in m for m in msgs)
-    assert any(m.startswith("SNIPER [BEST EVIDENCE] BTC LONG") and "$5 risk" in m for m in msgs)
+    assert not any("CLOSE ptrend" in m for m in msgs)  # paper ledger is silent
+    assert any(m.startswith("A+ SETUP [BEST EVIDENCE] BTC LONG") and "Confirmations" in m for m in msgs)
     assert any("not running for about 9 h" in m for m in msgs)
-    assert any("Daily heartbeat" in m for m in msgs)
+    assert any("Morning check" in m for m in msgs)
     # same day again: no heartbeat, no trade -> nothing; one WARN is not alerted
     assert notify.after_run([], [], {"status": "WARN"}, led, now=now) == []
     a = notify.after_run([], [], {"status": "ALERT", "consecutive_failures": 3, "last_errors": ["x error"]}, led, now=now)
     assert len(a) == 1 and "ALERT" in a[0]
     assert notify.after_run([], [], {"status": "ALERT"}, led, now=now) == []  # not repeated every hour
     assert "recovered" in notify.after_run([], [], {"status": "OK"}, led, now=now)[0]
-    assert len(sent) == 6
+    assert len(sent) == 5
 
 
 def test_send_never_raises_without_setup(tmp_path, monkeypatch):
@@ -84,6 +86,8 @@ def test_send_never_raises_without_setup(tmp_path, monkeypatch):
     monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
     assert notify.send("x") is False and not notify.enabled()
     monkeypatch.setattr("smc_bot.sniper._live_heads_up", lambda *a, **k: [])
+    monkeypatch.setattr("smc_bot.sniper_models.run", lambda *a, **k: [])
+    monkeypatch.setattr("smc_bot.sniper_models.context", lambda *a, **k: dict(d1=1, h4=1, lo=1.0, hi=20.0, pd=0.6, price=10.0))
     assert notify.after_run(["OPEN trend BTC-USDT LONG @ 10, stop 9"], [], {"status": "OK"}, {"balance": 1, "open": [], "closed": []})  # builds, sends nothing
 
 
@@ -115,10 +119,12 @@ def test_heads_up_once_per_level():
     assert sniper.heads_up({"BTC-USDT": d}, False, seen) == []  # not repeated
 
 
-def test_entry_cards_grades():
+def test_entry_cards_grades(monkeypatch):
     from smc_bot import sniper
+    monkeypatch.setattr("smc_bot.sniper_models.context", lambda *a, **k: dict(d1=-1, h4=-1, lo=50.0, hi=1500.0, pd=0.5, price=57.0))
     log = ["OPEN ltf_sweep ETH-USDT SHORT @ 1466, stop 1490",
            "OPEN ptrend4h_ls SOL-USDT SHORT @ 57 (late: signal 56 while bot was off), stop 60",
            "OPEN m15 BTC-USDT LONG @ 45000", "ptrend4h_ls BTC-USDT error: x"]
     cards = sniper.entry_cards(log)
-    assert len(cards) == 2 and "RESEARCH ONLY" in cards[0] and "UNPROVEN HEDGE" in cards[1] and "LATE" in cards[1]
+    assert len(cards) == 2 and cards[0].startswith("WATCH [UNPROVEN] ETH SHORT") and "UNPROVEN HEDGE" in cards[1]
+    assert "offline" in cards[1] and "Confirmations" in cards[0] and "❌" in cards[1]

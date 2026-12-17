@@ -1,5 +1,7 @@
 time,currency,impact,event,forecast,previous
 2026-12-15 15:50:00+00:00,NZD,Low,GDT Price Index,,-3.6%
+2026-12-15 23:30:00+00:00,AUD,Low,MI Leading Index m/m,,0.0%
+2026-12-17 13:30:00+00:00,CAD,Low,NHPI m/m,-0.1%,-0.2%
 2026-12-13 21:30:00+00:00,NZD,Low,BusinessNZ Services Index,,51.7
 2026-12-13 23:50:00+00:00,JPY,Low,Tankan Manufacturing Index,26,24
 2026-12-13 23:50:00+00:00,JPY,Low,Tankan Non-Manufacturing Index,35,35
@@ -51,9 +53,9 @@ time,currency,impact,event,forecast,previous
 2026-12-15 21:45:00+00:00,NZD,Low,Current Account,-9.14B,-1.67B
 2026-12-15 22:00:00+00:00,AUD,Low,Flash Manufacturing PMI,,48.7
 2026-12-15 22:00:00+00:00,AUD,Low,Flash Services PMI,,46.2
-2026-12-15 23:30:00+00:00,AUD,Low,MI Leading Index m/m,,0.0%
 2026-12-15 23:50:00+00:00,JPY,Low,Core Machinery Orders m/m,1.6%,-0.3%
 2026-12-15 23:50:00+00:00,JPY,Low,Trade Balance,-0.78T,-0.77T
+2026-12-16 00:02:00+00:00,AUD,Low,MI Leading Index m/m,,0.0%
 2026-12-16 00:30:00+00:00,JPY,Low,Flash Manufacturing PMI,53.5,53.7
 2026-12-16 04:30:00+00:00,JPY,Low,Tertiary Industry Activity m/m,0.7%,-0.5%
 2026-12-16 07:00:00+00:00,GBP,High,CPI y/y,3.7%,3.6%
@@ -85,10 +87,10 @@ time,currency,impact,event,forecast,previous
 2026-12-16 15:30:00+00:00,USD,Low,Crude Oil Inventories,2.1M,2.4M
 2026-12-16 21:45:00+00:00,NZD,High,GDP q/q,0.5%,0.2%
 2026-12-17 00:00:00+00:00,AUD,Low,MI Inflation Expectations,,5.3%
-2026-12-17 00:30:00+00:00,AUD,High,Employment Change,23.0K,-43.5K
+2026-12-17 00:30:00+00:00,AUD,High,Employment Change,21.5K,-43.5K
 2026-12-17 00:30:00+00:00,AUD,High,Unemployment Rate,4.9%,4.9%
 2026-12-17 08:00:00+00:00,CHF,Low,SECO Economic Forecasts,,
-2026-12-17 09:00:00+00:00,EUR,Low,German ifo Business Climate,90.7,90.6
+2026-12-17 09:00:00+00:00,EUR,Low,German ifo Business Climate,90.9,90.6
 2026-12-17 10:00:00+00:00,EUR,Low,Final Core CPI y/y,2.4%,2.4%
 2026-12-17 10:00:00+00:00,EUR,Low,Final CPI y/y,3.7%,3.7%
 2026-12-17 11:15:00+00:00,EUR,Medium,EU Economic Summit,,
@@ -100,7 +102,6 @@ time,currency,impact,event,forecast,previous
 2026-12-17 13:15:00+00:00,EUR,High,Monetary Policy Statement,,
 2026-12-17 13:30:00+00:00,CAD,Low,Foreign Securities Purchases,15.48B,19.46B
 2026-12-17 13:30:00+00:00,CAD,Low,IPPI m/m,-0.1%,0.3%
-2026-12-17 13:30:00+00:00,CAD,Low,NHPI m/m,-0.1%,-0.2%
 2026-12-17 13:30:00+00:00,CAD,Low,RMPI m/m,-2.3%,-1.0%
 2026-12-17 13:30:00+00:00,USD,Medium,Philly Fed Manufacturing Index,12.3,6.3
 2026-12-17 13:30:00+00:00,USD,Low,Building Permits,1.31M,1.30M

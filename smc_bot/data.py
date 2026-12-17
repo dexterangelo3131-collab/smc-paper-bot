@@ -80,7 +80,7 @@ def load_binance(symbol: str = "BTCUSDT", interval: str = "1h", start: str = "20
     return df
 
 
-_BINGX_INTERVAL_MS = {"1m": 60_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
+_BINGX_INTERVAL_MS = {"1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000, "1d": 86_400_000}
 
 
 def fetch_bingx(symbol: str = "BTC-USDT", interval: str = "1h", start: str | None = None,
