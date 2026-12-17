@@ -155,5 +155,7 @@ def run():
         from . import notify
         h = json.loads(HEALTH.read_text())
         notify.after_run(log, s["closed"][n_closed_before:], h, s, missed_hours=gap_h - 1 if gap_h > 1.5 else 0.0)
+        if notify.DIAG:
+            print(notify.DIAG)
     except Exception as e:
         print(f"notify error (ignored): {e}")

@@ -25,6 +25,7 @@ ROOT = Path(__file__).resolve().parent.parent
 ENV = ROOT / ".env"
 STATE = ROOT / "data" / "notify_state.json"
 API = "https://api.telegram.org"
+DIAG = ""  # last chat-id lookup result, printed by the forward run (never contains the token)
 
 
 def _env() -> dict:
@@ -46,14 +47,21 @@ def _auto_chat_id(tok: str) -> str | None:
     st = _load_state()
     if st.get("chat_id"):
         return str(st["chat_id"])
+    global DIAG
     try:
         r = requests.get(f"{API}/bot{tok}/getUpdates", timeout=15).json()
         chats = [u.get("message", {}).get("chat", {}) for u in r.get("result", [])]
         chats = [c for c in chats if c.get("id") and c.get("type") == "private"]
-    except Exception:
+    except Exception as ex:
+        DIAG = f"telegram unreachable: {type(ex).__name__}"
+        return None
+    if not r.get("ok"):
+        DIAG = f"telegram refused the token: {r.get('description')}"
         return None
     if not chats:
+        DIAG = "telegram token OK but no chat yet: open the bot in Telegram and press Start"
         return None
+    DIAG = "telegram chat found"
     st["chat_id"] = chats[0]["id"]  # the FIRST person who messaged the bot, then locked
     STATE.write_text(json.dumps(st, indent=2))
     try:  # first contact: confirm right away instead of waiting for the 9 AM heartbeat
