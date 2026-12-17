@@ -56,6 +56,12 @@ def _auto_chat_id(tok: str) -> str | None:
         return None
     st["chat_id"] = chats[0]["id"]  # the FIRST person who messaged the bot, then locked
     STATE.write_text(json.dumps(st, indent=2))
+    try:  # first contact: confirm right away instead of waiting for the 9 AM heartbeat
+        requests.post(f"{API}/bot{tok}/sendMessage", timeout=15, data={"chat_id": st["chat_id"],
+                      "text": "Paper bot alerts are ON (GitHub, hourly). Paper trading only. You'll get trade "
+                              "opens/closes, health alerts and a heartbeat after 9 AM each day."})
+    except Exception:
+        pass
     return str(st["chat_id"])
 
 
