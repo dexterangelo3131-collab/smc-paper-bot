@@ -32,6 +32,17 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -m smc_bot forward
+      - name: Wide scan (all coins + forex + metals), after each 4h close
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          H=$(date -u +%H)
+          if [ $((10#$H % 4)) -eq 0 ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python -m smc_bot widescan
+          else
+            echo "not a 4h close hour ($H UTC): skipped"
+          fi
       - name: Save ledger, journal, health
         if: always()
         run: |

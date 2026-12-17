@@ -128,3 +128,11 @@ def test_entry_cards_grades(monkeypatch):
     cards = sniper.entry_cards(log)
     assert len(cards) == 2 and cards[0].startswith("WATCH [UNPROVEN] ETH SHORT") and "UNPROVEN HEDGE" in cards[1]
     assert "offline" in cards[1] and "Confirmations" in cards[0] and "❌" in cards[1]
+
+
+def test_wide_line_format():
+    from smc_bot import wide_scan as W
+    h = dict(kind="crt", sym="ADA-USDT", name="ADA", dir=-1, entry=0.1284, stop=0.1305, t=pd.Timestamp("2026-12-17 16:00", tz="UTC"),
+             tf="H4", target=0.1247, bias=True, kz=False)
+    ln = W._line(h)
+    assert ln.startswith("• ADA SHORT 00:00 SGT: H4 CRT") and "bias ✅" in ln and "killzone ❌" in ln

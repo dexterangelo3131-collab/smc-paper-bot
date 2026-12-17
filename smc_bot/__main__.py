@@ -9,6 +9,7 @@
   python -m smc_bot backtest crypto|fx
   python -m smc_bot paper  scan|update|status [--demo]   # local ledger (default) or BingX VST demo
   python -m smc_bot forward                   # HOURLY paper forward test (m15 + trend) -> data/paper_journal.csv
+  python -m smc_bot widescan                  # every liquid coin + G10 FX + metals, HTF models -> Telegram digest
   python -m smc_bot telegram                  # one-time Telegram alert setup (token in .env), sends a test message
   python -m smc_bot monitor                   # build data/monitor.html and open it in the browser
   python -m smc_bot trend                     # trend-following status (20d breakout, 4 ATR trail)
@@ -84,6 +85,10 @@ def main(argv=None):
     elif a.cmd == "forward":
         from .forward import run
         run()
+    elif a.cmd == "widescan":
+        from .notify import wide_scan
+        for m in wide_scan():
+            print(m)
     elif a.cmd == "telegram":
         from .notify import setup
         print(setup())

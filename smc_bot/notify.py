@@ -180,3 +180,21 @@ def after_run(log: list[str], new_closed: list[dict], health: dict, ledger: dict
     if enabled():  # only consume the heartbeat once Telegram is actually set up
         STATE.write_text(json.dumps(st, indent=2))
     return msgs
+
+
+def wide_scan() -> list[str]:
+    """Every-4h wide scan (all liquid coins + G10 FX + metals) -> one Telegram digest. Never raises."""
+    from . import wide_scan as W
+    st = _load_state()
+    try:
+        msgs = W.run(st.setdefault("wide", {}))
+    except Exception as e:
+        print(f"wide scan failed: {e}")
+        return []
+    for m in msgs:
+        send(m)
+    if enabled():
+        cur = _load_state()  # keep chat id and other keys written meanwhile
+        cur["wide"] = st["wide"]
+        STATE.write_text(json.dumps(cur, indent=2))
+    return msgs
