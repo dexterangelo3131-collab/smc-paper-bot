@@ -149,9 +149,11 @@ def after_run(log: list[str], new_closed: list[dict], health: dict, ledger: dict
     now = now or datetime.now(timezone.utc)
     st = _load_state()
     msgs = []
-    opens = [m for m in log if m.startswith("OPEN ") or ": missed " in m]
-    if opens or new_closed:
-        lines = [*opens, *(_fmt_close(c) for c in new_closed)]
+    from . import sniper
+    msgs += sniper.run(log, st.setdefault("heads_up", {}))  # opens as graded, sized cards + 4h heads-ups
+    missed = [m for m in log if ": missed " in m]
+    if missed or new_closed:
+        lines = [*missed, *(_fmt_close(c) for c in new_closed)]
         lines.append(f"Paper balance ${ledger['balance']:.2f}, open {len(ledger['open'])}")
         msgs.append("PAPER TRADE\n" + "\n".join(lines))
     if missed_hours >= 2:
