@@ -1,5 +1,6 @@
 {
   "chat_id": null,
   "last_status": "OK",
-  "heads_up": {}
+  "heads_up": {},
+  "models": {}
 }
