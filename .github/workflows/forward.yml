@@ -1,0 +1,38 @@
+# Hourly PAPER forward test. Never places orders: no exchange keys are given to this workflow.
+name: paper-forward
+on:
+  schedule:
+    - cron: "7 * * * *"   # every hour at :07 UTC (GitHub may start it a few minutes late)
+  workflow_dispatch: {}
+permissions:
+  contents: write
+concurrency:
+  group: paper-forward
+  cancel-in-progress: false
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - run: pip install -r requirements-ci.txt
+      - name: Forward test (paper)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: python -m smc_bot forward
+      - name: Save ledger, journal, health
+        if: always()
+        run: |
+          git config user.name "paper-bot"
+          git config user.email "paper-bot@users.noreply.github.com"
+          git add -A data/
+          git diff --cached --quiet && exit 0
+          git commit -q -m "paper run $(date -u +'%Y-%m-%d %H:%M') UTC"
+          for i in 1 2 3; do git pull -q --rebase && git push -q && exit 0; sleep 5; done
+          exit 1

@@ -1,0 +1,143 @@
+"""Telegram alerts for the paper forward test (added 17 Dec 2026). Paper only: this module sends text, nothing else.
+
+Setup (once):
+  1. In Telegram, message @BotFather, send /newbot, pick a name. It gives you a bot token.
+  2. Put it in trading-bot/.env as  TELEGRAM_BOT_TOKEN=...   (never paste it in chat or commit it)
+  3. Open your new bot in Telegram and press Start (or send it "hi").
+  4. Run:  .venv\\Scripts\\python -m smc_bot telegram
+     It finds your chat id, saves TELEGRAM_CHAT_ID to .env and sends a test message.
+
+What it sends: every paper OPEN and CLOSE, health ALERT (3 failing runs in a row) and recovery, runs missed because
+the PC was off, and one heartbeat a day (first run after 9 AM Singapore). If Telegram is not set up or is
+unreachable, the forward test carries on exactly as before.
+"""
+from __future__ import annotations
+
+import json
+import os
+from datetime import datetime, timezone
+from pathlib import Path
+
+import requests
+
+ROOT = Path(__file__).resolve().parent.parent
+ENV = ROOT / ".env"
+STATE = ROOT / "data" / "notify_state.json"
+API = "https://api.telegram.org"
+
+
+def _env() -> dict:
+    out = {}
+    if ENV.exists():
+        for line in ENV.read_text(encoding="utf-8").splitlines():
+            if "=" in line and not line.lstrip().startswith("#"):
+                k, v = line.split("=", 1)
+                out[k.strip()] = v.strip().strip('"').strip("'")
+    for k in ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"):  # real env vars win (cloud runner secrets)
+        if os.getenv(k):
+            out[k] = os.environ[k]
+    return out
+
+
+def enabled() -> bool:
+    e = _env()
+    return bool(e.get("TELEGRAM_BOT_TOKEN") and e.get("TELEGRAM_CHAT_ID"))
+
+
+def send(text: str) -> bool:
+    """Send one message. Never raises: alerts must not break the forward test."""
+    e = _env()
+    tok, chat = e.get("TELEGRAM_BOT_TOKEN"), e.get("TELEGRAM_CHAT_ID")
+    if not tok or not chat:
+        return False
+    try:
+        r = requests.post(f"{API}/bot{tok}/sendMessage",
+                          data={"chat_id": chat, "text": text[:4000], "disable_web_page_preview": "true"},
+                          timeout=15)
+        return r.ok
+    except Exception:
+        return False
+
+
+def _set_env_var(key: str, value: str):
+    lines = ENV.read_text(encoding="utf-8").splitlines() if ENV.exists() else []
+    lines = [ln for ln in lines if not ln.split("=", 1)[0].strip() == key]
+    lines.append(f"{key}={value}")
+    ENV.write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def setup() -> str:
+    """Find the chat id of whoever pressed Start on the bot, save it to .env, send a test message."""
+    tok = _env().get("TELEGRAM_BOT_TOKEN")
+    if not tok:
+        return "No TELEGRAM_BOT_TOKEN in trading-bot/.env yet. Create the bot with @BotFather and add the token there."
+    try:
+        r = requests.get(f"{API}/bot{tok}/getUpdates", timeout=15).json()
+    except Exception as ex:
+        return f"Could not reach Telegram: {ex}"
+    if not r.get("ok"):
+        return f"Telegram refused the token: {r.get('description')}. Check TELEGRAM_BOT_TOKEN in .env."
+    chats = [u.get("message", {}).get("chat", {}) for u in r.get("result", [])]
+    chats = [c for c in chats if c.get("id")]
+    if not chats:
+        return "No messages yet. Open your bot in Telegram, press Start (or send 'hi'), then run this again."
+    chat = chats[-1]
+    _set_env_var("TELEGRAM_CHAT_ID", str(chat["id"]))
+    ok = send("SMC bot alerts are on. Paper trading only. You'll get trade opens/closes, health alerts "
+              "and a daily heartbeat here.")
+    who = chat.get("username") or chat.get("first_name") or chat["id"]
+    return f"Saved chat id for {who}. Test message {'sent' if ok else 'FAILED to send'}."
+
+
+# ------------------------------------------------------------------ forward-test hooks
+def _load_state() -> dict:
+    try:
+        return json.loads(STATE.read_text()) if STATE.exists() else {}
+    except Exception:
+        return {}
+
+
+def _fmt_close(c: dict) -> str:
+    side = "LONG" if c.get("direction") == 1 else "SHORT"
+    return (f"CLOSE {c.get('strategy')} {c.get('symbol')} {side} ({c.get('exit_kind')}) "
+            f"@ {float(c.get('exit', 0)):.5g}: {float(c.get('r', 0)):+.2f}R, ${float(c.get('pnl', 0)):+.2f}")
+
+
+def after_run(log: list[str], new_closed: list[dict], health: dict, ledger: dict, now: datetime | None = None,
+              missed_hours: float = 0.0) -> list[str]:
+    """Build and send this run's alerts. Returns the messages (for tests and the log)."""
+    now = now or datetime.now(timezone.utc)
+    st = _load_state()
+    msgs = []
+    opens = [m for m in log if m.startswith("OPEN ") or ": missed " in m]
+    if opens or new_closed:
+        lines = [*opens, *(_fmt_close(c) for c in new_closed)]
+        lines.append(f"Paper balance ${ledger['balance']:.2f}, open {len(ledger['open'])}")
+        msgs.append("PAPER TRADE\n" + "\n".join(lines))
+    if missed_hours >= 2:
+        msgs.append(f"Bot was not running for about {missed_hours:.0f} h (PC off or asleep). "
+                    "Signals in that window can be missed; it caught up now.")
+    # one failing run (a BingX hiccup) is normal; alert only at ALERT = 3 failing runs in a row
+    status = health.get("status", "OK")
+    level, prev = ("ALERT" if status == "ALERT" else "OK"), st.get("last_status", "OK")
+    if level != prev:
+        if level == "OK":
+            msgs.append("Bot recovered: the last run had no repeated failures.")
+        else:
+            errs = "; ".join(health.get("last_errors", [])[-2:])[:600]
+            msgs.append(f"Bot health {status}: {health.get('consecutive_failures')} failing run(s) in a row. {errs}")
+    sgt = now.astimezone(timezone.utc).timestamp() + 8 * 3600
+    sgt_day = datetime.fromtimestamp(sgt, timezone.utc).strftime("%Y-%m-%d")
+    sgt_hour = datetime.fromtimestamp(sgt, timezone.utc).hour
+    if sgt_hour >= 9 and st.get("last_heartbeat_sgt_day") != sgt_day:
+        cl = ledger.get("closed", [])
+        msgs.append(f"Daily heartbeat: bot running, health {status}. Paper balance ${ledger['balance']:.2f}, "
+                    f"open {len(ledger['open'])}, closed {len(cl)} since 15 Dec. No message = no news; "
+                    "no heartbeat by 10 AM = bot not running.")
+        st["last_heartbeat_sgt_day"] = sgt_day
+    for m in msgs:
+        send(m)
+    st["last_status"] = level
+    if enabled():  # only consume the heartbeat once Telegram is actually set up
+        STATE.write_text(json.dumps(st, indent=2))
+    return msgs
