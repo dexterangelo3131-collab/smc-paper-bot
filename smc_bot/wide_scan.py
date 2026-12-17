@@ -168,7 +168,7 @@ def run(seen: dict, now: pd.Timestamp | None = None, lookback: str = "4h15min", 
     trend_other = [h for h in new if h["kind"] == "trend" and h["sym"] not in U5]  # U5 trend: core run sends A+
     wk = [h for h in new if h["kind"] == "crt_wk"]
     crt = [h for h in new if h["kind"] == "crt"]
-    parts = [f"WIDE SCAN after the {now.tz_convert('Asia/Singapore').strftime('%H:%M')} SGT 4h close: {len(uni)} markets."]
+    parts = [f"WIDE SCAN {now.tz_convert('Asia/Singapore').strftime('%H:%M')} SGT: {len(uni)} markets checked (coins over $1M daily volume, G10 forex, gold, silver)."]
     if trend_other:
         parts.append("WATCH, 4h breakouts on coins OUTSIDE the proven five. Same rules as the A+ setup, but across 20 coins "
                      "they drew down -63% in the backtest. Not A+:\n" + "\n".join(_line(h) for h in trend_other))
