@@ -82,3 +82,19 @@ def test_send_never_raises_without_setup(tmp_path, monkeypatch):
     monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
     assert notify.send("x") is False and not notify.enabled()
     assert notify.after_run(["OPEN x"], [], {"status": "OK"}, {"balance": 1, "open": [], "closed": []})  # builds, sends nothing
+
+
+def test_auto_chat_id_locks_first_private_chat(tmp_path, monkeypatch):
+    _iso(tmp_path, monkeypatch)
+    monkeypatch.setenv("TELEGRAM_BOT_TOKEN", "t")
+    monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
+
+    class R:
+        def __init__(self, j): self._j = j
+        def json(self): return self._j
+    upd = {"ok": True, "result": [{"message": {"chat": {"id": 42, "type": "private"}}},
+                                  {"message": {"chat": {"id": 7, "type": "private"}}}]}
+    monkeypatch.setattr(notify.requests, "get", lambda *a, **k: R(upd))
+    assert notify._creds() == ("t", "42")
+    upd["result"] = [{"message": {"chat": {"id": 7, "type": "private"}}}]
+    assert notify._creds() == ("t", "42")  # locked, a later stranger can't take over

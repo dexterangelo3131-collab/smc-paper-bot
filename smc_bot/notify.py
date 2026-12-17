@@ -4,6 +4,7 @@ Setup (once):
   1. In Telegram, message @BotFather, send /newbot, pick a name. It gives you a bot token.
   2. Put it in trading-bot/.env as  TELEGRAM_BOT_TOKEN=...   (never paste it in chat or commit it)
   3. Open your new bot in Telegram and press Start (or send it "hi").
+  (GitHub runner: add only the repo secret TELEGRAM_BOT_TOKEN; the chat id is found automatically.)
   4. Run:  .venv\\Scripts\\python -m smc_bot telegram
      It finds your chat id, saves TELEGRAM_CHAT_ID to .env and sends a test message.
 
@@ -39,15 +40,40 @@ def _env() -> dict:
     return out
 
 
-def enabled() -> bool:
+def _auto_chat_id(tok: str) -> str | None:
+    """No TELEGRAM_CHAT_ID given (cloud runner): use the chat that pressed Start on the bot, found once via
+    getUpdates and remembered in data/notify_state.json (chat ids are not secret; the token is)."""
+    st = _load_state()
+    if st.get("chat_id"):
+        return str(st["chat_id"])
+    try:
+        r = requests.get(f"{API}/bot{tok}/getUpdates", timeout=15).json()
+        chats = [u.get("message", {}).get("chat", {}) for u in r.get("result", [])]
+        chats = [c for c in chats if c.get("id") and c.get("type") == "private"]
+    except Exception:
+        return None
+    if not chats:
+        return None
+    st["chat_id"] = chats[0]["id"]  # the FIRST person who messaged the bot, then locked
+    STATE.write_text(json.dumps(st, indent=2))
+    return str(st["chat_id"])
+
+
+def _creds() -> tuple[str | None, str | None]:
     e = _env()
-    return bool(e.get("TELEGRAM_BOT_TOKEN") and e.get("TELEGRAM_CHAT_ID"))
+    tok = e.get("TELEGRAM_BOT_TOKEN")
+    chat = e.get("TELEGRAM_CHAT_ID") or (_auto_chat_id(tok) if tok else None)
+    return tok, chat
+
+
+def enabled() -> bool:
+    tok, chat = _creds()
+    return bool(tok and chat)
 
 
 def send(text: str) -> bool:
     """Send one message. Never raises: alerts must not break the forward test."""
-    e = _env()
-    tok, chat = e.get("TELEGRAM_BOT_TOKEN"), e.get("TELEGRAM_CHAT_ID")
+    tok, chat = _creds()
     if not tok or not chat:
         return False
     try:
@@ -137,6 +163,7 @@ def after_run(log: list[str], new_closed: list[dict], health: dict, ledger: dict
         st["last_heartbeat_sgt_day"] = sgt_day
     for m in msgs:
         send(m)
+    st["chat_id"] = _load_state().get("chat_id", st.get("chat_id"))
     st["last_status"] = level
     if enabled():  # only consume the heartbeat once Telegram is actually set up
         STATE.write_text(json.dumps(st, indent=2))
