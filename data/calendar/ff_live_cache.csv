@@ -2,6 +2,8 @@ time,currency,impact,event,forecast,previous
 2026-12-15 15:50:00+00:00,NZD,Low,GDT Price Index,,-3.6%
 2026-12-15 23:30:00+00:00,AUD,Low,MI Leading Index m/m,,0.0%
 2026-12-17 13:30:00+00:00,CAD,Low,NHPI m/m,-0.1%,-0.2%
+2026-12-18 03:30:00+00:00,JPY,High,BOJ Policy Rate,<1.50%,<1.25%
+2026-12-18 03:30:00+00:00,JPY,High,Monetary Policy Statement,,
 2026-12-13 21:30:00+00:00,NZD,Low,BusinessNZ Services Index,,51.7
 2026-12-13 23:50:00+00:00,JPY,Low,Tankan Manufacturing Index,26,24
 2026-12-13 23:50:00+00:00,JPY,Low,Tankan Non-Manufacturing Index,35,35
@@ -117,8 +119,8 @@ time,currency,impact,event,forecast,previous
 2026-12-17 23:30:00+00:00,JPY,Low,National Core CPI y/y,2.6%,2.2%
 2026-12-18 00:00:00+00:00,NZD,Low,ANZ Business Confidence,,57.0
 2026-12-18 00:01:00+00:00,GBP,Low,GfK Consumer Confidence,-21,-22
-2026-12-18 03:30:00+00:00,JPY,High,BOJ Policy Rate,<1.50%,<1.25%
-2026-12-18 03:30:00+00:00,JPY,High,Monetary Policy Statement,,
+2026-12-18 02:53:00+00:00,JPY,High,BOJ Policy Rate,<1.50%,<1.25%
+2026-12-18 02:53:00+00:00,JPY,High,Monetary Policy Statement,,
 2026-12-18 06:30:00+00:00,JPY,High,BOJ Press Conference,,
 2026-12-18 07:00:00+00:00,EUR,Low,German GfK Consumer Climate,-29.7,-30.2
 2026-12-18 07:00:00+00:00,EUR,Low,German PPI m/m,-0.1%,1.4%
