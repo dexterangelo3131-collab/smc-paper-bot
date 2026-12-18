@@ -136,3 +136,13 @@ def test_wide_line_format():
              tf="H4", target=0.1247, bias=True, kz=False)
     ln = W._line(h)
     assert ln.startswith("• ADA SHORT 00:00 SGT: H4 CRT") and "bias ✅" in ln and "killzone ❌" in ln
+
+
+def test_ask_parse():
+    from smc_bot.ask import parse
+    q = parse("BTC long 97200 stop 96400 tp 99000")
+    assert q["sym"] == "BTC-USDT" and q["dir"] == 1 and q["entry"] == 97200 and q["stop"] == 96400 and q["tps"] == [99000]
+    q = parse("eurusd sell sl 1.0710")
+    assert q["sym"] == "NCFXEUR2USD-USDT" and q["dir"] == -1 and q["entry"] is None and q["fx"]
+    assert parse("gold buy 3650 sl 3640")["sym"] == "NCCOGOLD2USD-USDT"
+    assert "error" in parse("sol long 57") and parse("what's up") is None

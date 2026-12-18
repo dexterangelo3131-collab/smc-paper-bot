@@ -85,6 +85,10 @@ def main(argv=None):
     elif a.cmd == "forward":
         from .forward import run
         run()
+    elif a.cmd == "ask":
+        import os
+        from .notify import reply
+        reply(a.arg or os.getenv("ASK_TEXT", ""))
     elif a.cmd == "widescan":
         from .notify import wide_scan
         for m in wide_scan():

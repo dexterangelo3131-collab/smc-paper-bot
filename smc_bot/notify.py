@@ -88,10 +88,19 @@ def enabled() -> bool:
 
 
 def send(text: str) -> bool:
-    """Send one message. Never raises: alerts must not break the forward test."""
+    """Send one message (with its chart image first, if it carries one). Never raises."""
     tok, chat = _creds()
     if not tok or not chat:
         return False
+    spec = getattr(text, "chart", None)
+    if spec:
+        try:
+            from .chart import render
+            png = render(spec)
+            requests.post(f"{API}/bot{tok}/sendPhoto", data={"chat_id": chat, "caption": spec.get("title", "")[:1000]},
+                          files={"photo": ("chart.png", png, "image/png")}, timeout=30)
+        except Exception as e:
+            print(f"chart skipped: {type(e).__name__}: {e}")
     try:
         r = requests.post(f"{API}/bot{tok}/sendMessage",
                           data={"chat_id": chat, "text": text[:4000], "disable_web_page_preview": "true"},
@@ -207,3 +216,39 @@ def wide_scan() -> list[str]:
         cur["last_wide"] = now.isoformat()
         STATE.write_text(json.dumps(cur, indent=2))
     return msgs
+
+
+def reply(text: str):
+    """Answer one trade question from the user (ask.py), chart first."""
+    from .ask import answer
+    send(answer(text))
+
+
+def poll_questions() -> int:
+    """Fallback when no instant relay is set up: answer messages sent to the bot since the last run.
+    Only the locked chat is answered. Returns how many were answered. Never raises."""
+    tok, chat = _creds()
+    if not tok or not chat:
+        return 0
+    st = _load_state()
+    try:
+        r = requests.get(f"{API}/bot{tok}/getUpdates", params={"offset": st.get("update_offset", 0), "timeout": 0},
+                         timeout=20).json()
+    except Exception:
+        return 0
+    if not r.get("ok"):  # e.g. 409 when the Cloudflare webhook relay is active: it handles questions instead
+        return 0
+    n, off = 0, st.get("update_offset", 0)
+    for u in r.get("result", []):
+        off = max(off, u["update_id"] + 1)
+        msg = u.get("message") or {}
+        if str(msg.get("chat", {}).get("id")) != str(chat) or not msg.get("text"):
+            continue
+        if msg["text"].strip().lower() in ("/start", "start", "hi", "hello"):
+            continue
+        reply(msg["text"])
+        n += 1
+    cur = _load_state()
+    cur["update_offset"] = off
+    STATE.write_text(json.dumps(cur, indent=2))
+    return n

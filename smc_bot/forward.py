@@ -122,8 +122,12 @@ def _hours_since_last_run() -> float:
 
 
 def run():
-    log = []
+    import os
     gap_h = _hours_since_last_run()
+    if os.getenv("GITHUB_EVENT_NAME") == "schedule" and gap_h < 0.67:
+        print(f"last run {gap_h * 60:.0f} min ago (relay already ran it): skipped")
+        return
+    log = []
     n_closed_before = len(P._load()["closed"])
     try:
         P.local_update(trail_fn=trend_trail)
@@ -157,5 +161,8 @@ def run():
         notify.after_run(log, s["closed"][n_closed_before:], h, s, missed_hours=gap_h - 1 if gap_h > 1.5 else 0.0)
         if notify.DIAG:
             print(notify.DIAG)
+        n_q = notify.poll_questions()
+        if n_q:
+            print(f"answered {n_q} question(s)")
     except Exception as e:
         print(f"notify error (ignored): {e}")

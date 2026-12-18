@@ -35,8 +35,9 @@ SYMBOLS = {  # symbol -> (name, daily offset for CRT days: forex/gold use 17:00 
 }
 VERDICT = {  # kind -> (tier, verdict label, evidence in one line)
     "trend4h": ("A+", "BEST EVIDENCE", "4h close beyond the 120-bar (20-day) range. Strict walk-forward 2020-26: +0.42R/trade "
-                                         "after fees (95% CI +0.24 to +0.63). Most trades lose small; a few long trends pay. "
-                                         "Live paper test still running."),
+                                         "after fees (95% CI +0.24 to +0.63). Confirmation check 2019-26: with D1 structure "
+                                         "agreeing +0.83R (n=337), against it +0.24R (n=62, unproven); killzone and news made "
+                                         "no difference. Most trades lose small; a few long trends pay."),
     "aplus": ("A+", "BEST EVIDENCE", "Daily 20-day breakout. Walk-forward 2021-26 +0.72R (CI +0.20 to +1.40); lumpy, the top 5 "
                                        "trades made 77% of the profit."),
     "trend4h_short": ("WATCH", "UNPROVEN HEDGE", "Bear-market breakdown short (BTC below its 200-day average). Shorts alone: CI spans "
@@ -134,7 +135,7 @@ def _side_check(pdz: float, d: int) -> tuple[bool | None, str]:
 
 def brief(kind: str, sym: str, name: str, off: str | None, side: str, entry: float, stop: float,
           when: pd.Timestamp, model: str, checks: list[tuple[bool | None, str]], plan: list[str] | None = None,
-          all_conf_note: str = "") -> str:
+          all_conf_note: str = "", chart: dict | None = None) -> str:
     """An analyst's brief: bias, confirmations (model-specific + common), levels, news, evidence.
     The user makes the call and sets their own risk and target."""
     tier, label, why = VERDICT[kind]
@@ -181,7 +182,12 @@ def brief(kind: str, sym: str, name: str, off: str | None, side: str, entry: flo
     out.append(f"Evidence: {why}")
     if not missing and all_conf_note:
         out.append(all_conf_note)
-    return "\n".join(x for x in out if x)
+    text = "\n".join(x for x in out if x)
+    if chart is not None:
+        from .chart import with_chart
+        return with_chart(text, sym=sym, entry=entry, stop=stop,
+                          title=f"{name} {side} - {model} ({ok}/{tot} confirmations)", **chart)
+    return text
 
 
 PDF_ALL_NOTE = ("Honest note: stacking EVERY confirmation did NOT help in testing. BTC/ETH/SOL 2022-26 after fees: "
@@ -214,7 +220,9 @@ def scan_pdf(sym: str, name: str, cutoff: pd.Timestamp) -> list[tuple[str, str]]
                 "Time stop: 4h after the fill."]
         out.append((f"pdf|{sym}|{q['sweep_time']}", brief(
             "pdf", sym, name, off, side, q["entry"], q["stop"], q["armed_time"], "your rule sheet, ARMED",
-            base + [(True, f"stop within your cap ({q['risk_pct']:.2f}%)")], plan, PDF_ALL_NOTE)))
+            base + [(True, f"stop within your cap ({q['risk_pct']:.2f}%)")], plan, PDF_ALL_NOTE,
+            chart=dict(tf="5m", targets=[q["tp1"], q["tp2"]],
+                       marks=[(q["sweep_time"], q["sweep_ext"], "M15 sweep")]))))
     if len(tr):
         for t in tr[tr.entry_time >= cutoff].itertuples():
             side = "LONG" if t.direction == 1 else "SHORT"
@@ -225,7 +233,9 @@ def scan_pdf(sym: str, name: str, cutoff: pd.Timestamp) -> list[tuple[str, str]]
             # same key as the armed alert: no second message if the armed one already went out
             out.append((f"pdf|{sym}|{t.sweep_time}", brief(
                 "pdf", sym, name, off, side, t.entry, t.stop, t.entry_time, "your rule sheet, retest filled",
-                base + [(True, "retest filled"), (True, f"stop within your cap ({t.risk_pct:.2f}%)")], plan, PDF_ALL_NOTE)))
+                base + [(True, "retest filled"), (True, f"stop within your cap ({t.risk_pct:.2f}%)")], plan, PDF_ALL_NOTE,
+                chart=dict(tf="5m", targets=[t.entry + risk * t.direction, t.entry + 2 * risk * t.direction],
+                           marks=[(t.sweep_time, t.stop, "M15 sweep")]))))
     return out
 
 
@@ -253,7 +263,8 @@ def scan_crt(sym: str, name: str, off: str | None, cutoff: pd.Timestamp, news_ti
                    (bool(getattr(s, "swept_key_level", False)), "swept last week's high/low"),
                    (True if "FVG" in v else None, "1h FVG retrace entry" if "FVG" in v else "entry at the close (no LTF confirmation)")]
             out.append((f"crt|{sym}|{tf}|{s.entry_time}|{s.direction}",
-                        brief(kind, sym, name, off, side, float(s.entry), float(s.stop), s.entry_time, model, chk)))
+                        brief(kind, sym, name, off, side, float(s.entry), float(s.stop), s.entry_time, model, chk,
+                              chart=dict(tf="1h", targets=[float(s.target)]))))
     return out
 
 
@@ -285,7 +296,8 @@ def scan_ict(sym: str, name: str, cutoff: pd.Timestamp, now: pd.Timestamp) -> li
         else:
             model = f"PB Blake Mech, {s['tf']}m iFVG trigger, tested with a 2R target {_fmt(tgt)}"
             chk = [(True, "key level hit (session high/low or HTF FVG)"), (True, "iFVG closed through by a body")]
-        out.append((f"{kind}|{sym}|{t}", brief(kind, sym, name, SYMBOLS[sym][1], side, entry, stop, t, model, chk)))
+        out.append((f"{kind}|{sym}|{t}", brief(kind, sym, name, SYMBOLS[sym][1], side, entry, stop, t, model, chk,
+                                               chart=dict(tf="5m", targets=[tgt], marks=[(t, entry, "trigger")]))))
     return out
 
 

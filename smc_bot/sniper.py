@@ -75,7 +75,8 @@ def entry_cards(log: list[str]) -> list[str]:
         if late:
             chk.append((False, "signal fired while the scanner was offline: price has moved since"))
         name = sym.replace("-USDT", "")
-        out.append(SM.brief(kind, sym, name, None, side, entry, stop, pd.Timestamp.now(tz="UTC"), MODEL[kind], chk))
+        out.append(SM.brief(kind, sym, name, None, side, entry, stop, pd.Timestamp.now(tz="UTC"), MODEL[kind], chk,
+                            chart=dict(tf="4h", targets=[])))
     return out
 
 

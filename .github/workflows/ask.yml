@@ -1,0 +1,24 @@
+# Answers a trade question sent to the Telegram bot (relayed instantly by the Cloudflare worker in relay/).
+name: ask
+on:
+  repository_dispatch:
+    types: [ask]
+permissions:
+  contents: read
+jobs:
+  answer:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: requirements-ci.txt
+      - run: pip install -r requirements-ci.txt
+      - name: Answer (only the locked chat ever gets a reply)
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          ASK_TEXT: ${{ github.event.client_payload.text }}
+        run: python -m smc_bot ask
