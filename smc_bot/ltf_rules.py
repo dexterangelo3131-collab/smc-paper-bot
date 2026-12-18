@@ -78,7 +78,9 @@ def prepare(px5: pd.DataFrame) -> dict:
     return dict(trend=trend, rlo=rlo, rhi=rhi, sweeps=sweep_events, ev5=ev5)
 
 
-def run(px5: pd.DataFrame, pre: dict, p: LtfParams) -> pd.DataFrame:
+def run(px5: pd.DataFrame, pre: dict, p: LtfParams, pending: list | None = None) -> pd.DataFrame:
+    """pending: if a list is passed, setups that are ARMED (CHoCH done, limit at the retest level) but not yet
+    filled at the last bar are appended to it, so a live scanner can alert before the fill."""
     o, h, l, c = (px5[k].to_numpy() for k in ("open", "high", "low", "close"))
     hours = px5.index.hour.to_numpy()
     N = len(px5)
@@ -117,14 +119,21 @@ def run(px5: pd.DataFrame, pre: dict, p: LtfParams) -> pd.DataFrame:
             continue
         tp1, tp2 = entry + d * risk, entry + d * risk * p.tp2_r
         # 5. retest fill
-        fill = None
+        fill, cancelled = None, False
         for k in range(j + 1, min(j + 1 + p.fill_bars, N)):
             if (d == 1 and h[k] >= tp1) or (d == -1 and l[k] <= tp1):
+                cancelled = True
                 break  # ran without us: cancel
             if (d == 1 and l[k] <= entry) or (d == -1 and h[k] >= entry):
                 fill = k
                 break
         if fill is None:
+            if pending is not None and not cancelled and j + 1 + p.fill_bars > N:
+                pending.append(dict(armed_time=px5.index[j] + (px5.index[1] - px5.index[0]), direction=d, entry=entry,
+                                    stop=stop, tp1=tp1, tp2=tp2, risk_pct=risk / entry * 100, pd=pdz,
+                                    sweep_time=px5.index[i_known], sweep_ext=ext, disp=float(chosen[3]),
+                                    expires=px5.index[min(j + p.fill_bars, N - 1)] + (px5.index[1] - px5.index[0]) *
+                                    (j + 1 + p.fill_bars - N)))
             continue
         # 6-7. manage
         size, pnl, fees, partial, how = 1.0, 0.0, p.maker * entry, False, "timeout"
@@ -157,5 +166,6 @@ def run(px5: pd.DataFrame, pre: dict, p: LtfParams) -> pd.DataFrame:
         busy_until = k_last
         trades.append(dict(entry_time=px5.index[fill], direction=d, entry=entry, stop=stop,
                            risk_pct=risk / entry * 100, r=(pnl - fees) / risk, gross_r=pnl / risk,
-                           exit_kind=how, with_bias=bool(tr == d), hour=int(hours[i_known]), pd=pdz))
+                           exit_kind=how, with_bias=bool(tr == d), hour=int(hours[i_known]), pd=pdz,
+                           sweep_time=px5.index[i_known]))
     return pd.DataFrame(trades)

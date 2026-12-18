@@ -20,6 +20,7 @@ import os
 from datetime import datetime, timezone
 from pathlib import Path
 
+import pandas as pd
 import requests
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -153,7 +154,7 @@ def after_run(log: list[str], new_closed: list[dict], health: dict, ledger: dict
     from . import sniper
     # analyst briefs only; the paper ledger runs silently as the track record (no open/close pings)
     msgs += sniper.run(log, st.setdefault("heads_up", {}), st.setdefault("models", {}))
-    if missed_hours >= 2:
+    if missed_hours >= 3:
         msgs.append(f"Scanner was not running for about {missed_hours:.0f} h. Setups in that window may be missed.")
     # one failing run (a BingX hiccup) is normal; alert only at ALERT = 3 failing runs in a row
     status = health.get("status", "OK")
@@ -186,8 +187,15 @@ def wide_scan() -> list[str]:
     """Every-4h wide scan (all liquid coins + G10 FX + metals) -> one Telegram digest. Never raises."""
     from . import wide_scan as W
     st = _load_state()
+    now = pd.Timestamp.now(tz="UTC")
+    last = pd.Timestamp(st["last_wide"]) if st.get("last_wide") else None
+    if last is not None and now.floor("4h") <= last:
+        print(f"wide scan: no new 4h close since {last}: skipped")
+        return []
+    look = "4h15min" if last is None else str(min(max(now - last + pd.Timedelta("15min"), pd.Timedelta("4h15min")),
+                                                  pd.Timedelta("24h")))
     try:
-        msgs = W.run(st.setdefault("wide", {}))
+        msgs = W.run(st.setdefault("wide", {}), lookback=look)
     except Exception as e:
         print(f"wide scan failed: {e}")
         return []
@@ -196,5 +204,6 @@ def wide_scan() -> list[str]:
     if enabled():
         cur = _load_state()  # keep chat id and other keys written meanwhile
         cur["wide"] = st["wide"]
+        cur["last_wide"] = now.isoformat()
         STATE.write_text(json.dumps(cur, indent=2))
     return msgs

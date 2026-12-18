@@ -121,15 +121,20 @@ def _range_check(pdz: float, d: int) -> tuple[bool | None, str]:
     else:
         where = f"{pdz * 100:.0f}% of the 4H range ({'discount' if pdz < 0.5 else 'premium'})"
     mid = 0.4 <= pdz <= 0.6
-    pref = ""
-    if 0 <= pdz <= 1 and not mid:
-        good = (d == 1 and pdz < 0.5) or (d == -1 and pdz > 0.5)
-        pref = "" if good else f"; {'longs' if d == 1 else 'shorts'} usually want {'discount' if d == 1 else 'premium'}"
-    return (not mid), ("MID-RANGE: your no-trade zone, " if mid else "not mid-range: ") + where + pref
+    return (not mid), ("MID-RANGE: your no-trade zone, " if mid else "not mid-range: ") + where
+
+
+def _side_check(pdz: float, d: int) -> tuple[bool | None, str]:
+    if not np.isfinite(pdz) or pdz < 0 or pdz > 1:
+        return None, "premium/discount: price outside the 4H range"
+    good = (d == 1 and pdz < 0.5) or (d == -1 and pdz > 0.5)
+    want = "discount" if d == 1 else "premium"
+    return good, f"{'long' if d == 1 else 'short'} from {want}" if good else f"{'long' if d == 1 else 'short'} NOT from {want}"
 
 
 def brief(kind: str, sym: str, name: str, off: str | None, side: str, entry: float, stop: float,
-          when: pd.Timestamp, model: str, checks: list[tuple[bool | None, str]]) -> str:
+          when: pd.Timestamp, model: str, checks: list[tuple[bool | None, str]], plan: list[str] | None = None,
+          all_conf_note: str = "") -> str:
     """An analyst's brief: bias, confirmations (model-specific + common), levels, news, evidence.
     The user makes the call and sets their own risk and target."""
     tier, label, why = VERDICT[kind]
@@ -139,8 +144,10 @@ def brief(kind: str, sym: str, name: str, off: str | None, side: str, entry: flo
         c = context(sym, off)
         lines.append(f"Bias: D1 {_trend_word(c['d1'])}, 4H {_trend_word(c['h4'])}. Price {_fmt(c['price'])}.")
         checks = list(checks) + [
-            (c["h4"] == d, f"4H structure {'agrees' if c['h4'] == d else 'does NOT agree'} with the {side.lower()}"),
+            (c["d1"] == d, f"D1 structure {'agrees' if c['d1'] == d else 'does NOT agree'}"),
+            (c["h4"] == d, f"4H structure {'agrees' if c['h4'] == d else 'does NOT agree'}"),
             _range_check(c["pd"], d),
+            _side_check(c["pd"], d),
         ]
         tgt = c["hi"] if d == 1 else c["lo"]
         liq = (f"Next 4H liquidity: {_fmt(tgt)} ({(tgt - entry) / abs(entry - stop) * d:+.1f}R). Your target, your call."
@@ -157,32 +164,68 @@ def brief(kind: str, sym: str, name: str, off: str | None, side: str, entry: flo
     pct = risk / entry * 100 if entry else 0
     fee_r = (0.0007 * 2 * entry) / risk if risk > 0 else 0
     sgt = when.tz_convert("Asia/Singapore").strftime("%a %H:%M")
-    out = [f"{TIER_ICON[tier]} [{label}] {name} {side} ({model})",
+    missing = [t for x, t in checks if x is False]
+    top = ("✅ ALL CONFIRMATIONS\n" if not missing else "")
+    out = [f"{top}{TIER_ICON[tier]} [{label}] {name} {side} ({model})",
            f"Signal {sgt} SGT. Entry ref {_fmt(entry)}, invalidation {_fmt(stop)} ({pct:.2f}% away"
            + (f", fees ~{fee_r:.2f}R" if fee_r >= 0.05 else "") + ").",
            *lines,
            f"Confirmations {ok}/{tot}:",
            *[("  ✅ " if x else ("  ❌ " if x is False else "  • ")) + t for x, t in checks]]
+    if plan:
+        out.append("PLAN (yours to adjust):")
+        out += ["  " + x for x in plan]
+        out.append(f"  Size for $5 risk: {5 / risk:.4g} units (${5 / risk * entry:,.0f} notional)." if risk > 0 else "")
     if liq:
         out.append(liq)
     out.append(f"Evidence: {why}")
-    return "\n".join(out)
+    if not missing and all_conf_note:
+        out.append(all_conf_note)
+    return "\n".join(x for x in out if x)
+
+
+PDF_ALL_NOTE = ("Honest note: stacking EVERY confirmation did NOT help in testing. BTC/ETH/SOL 2022-26 after fees: "
+                "rule sheet -0.23R/trade (n=432); with D1 agree + right side of range + no red folder -0.37R "
+                "(n=86, 41% win). More confirmations gave fewer and worse trades.")
 
 
 def scan_pdf(sym: str, name: str, cutoff: pd.Timestamp) -> list[tuple[str, str]]:
+    """Your rule sheet. Alerts when the setup is ARMED (CHoCH done, limit waiting at the retest), with a full
+    plan, and again if it fills before an alert could go out."""
     from . import ltf_rules as R
     start = (pd.Timestamp.now(tz="UTC") - pd.Timedelta(days=30)).strftime("%Y-%m-%d")
     px5 = fetch_bingx(sym, "5m", start=start).iloc[:-1]
     p = R.LtfParams(max_stop_pct=0.3 if name in FX else 0.6)  # FX: the 30-pip cap is ~0.3%
-    tr = R.run(px5, R.prepare(px5), p)
+    pending: list = []
+    tr = R.run(px5, R.prepare(px5), p, pending)
+    off = SYMBOLS[sym][1]
+    base = [(True, "M15 liquidity sweep (wick through a swing, close back in)"),
+            (True, "M5 CHoCH with displacement")]
     out = []
+    for q in pending:
+        d = q["direction"]
+        side = "LONG" if d == 1 else "SHORT"
+        exp = q["expires"].tz_convert("Asia/Singapore").strftime("%H:%M")
+        plan = [f"Entry: LIMIT {_fmt(q['entry'])} (retest of the broken M5 level). Cancel if not filled by {exp} SGT "
+                f"or if TP1 trades first.",
+                f"Stop: {_fmt(q['stop'])} (beyond the sweep, {q['risk_pct']:.2f}%).",
+                f"TP1: {_fmt(q['tp1'])} (1R): close half, stop to breakeven.",
+                f"TP2: {_fmt(q['tp2'])} (2R).",
+                "Time stop: 4h after the fill."]
+        out.append((f"pdf|{sym}|{q['sweep_time']}", brief(
+            "pdf", sym, name, off, side, q["entry"], q["stop"], q["armed_time"], "your rule sheet, ARMED",
+            base + [(True, f"stop within your cap ({q['risk_pct']:.2f}%)")], plan, PDF_ALL_NOTE)))
     if len(tr):
         for t in tr[tr.entry_time >= cutoff].itertuples():
             side = "LONG" if t.direction == 1 else "SHORT"
-            out.append((f"pdf|{sym}|{t.entry_time}", brief(
-                "pdf", sym, name, SYMBOLS[sym][1], side, t.entry, t.stop, t.entry_time, "your rule sheet, retest filled",
-                [(True, "M15 liquidity sweep"), (True, "M5 CHoCH with displacement"), (True, "retest of the broken level filled"),
-                 (True, f"stop within your cap ({t.risk_pct:.2f}%)")])))
+            risk = abs(t.entry - t.stop)
+            plan = [f"Already FILLED at {_fmt(t.entry)}: only take it if price is still near the entry.",
+                    f"Stop {_fmt(t.stop)}, TP1 {_fmt(t.entry + risk * t.direction)} (half + breakeven), "
+                    f"TP2 {_fmt(t.entry + 2 * risk * t.direction)}."]
+            # same key as the armed alert: no second message if the armed one already went out
+            out.append((f"pdf|{sym}|{t.sweep_time}", brief(
+                "pdf", sym, name, off, side, t.entry, t.stop, t.entry_time, "your rule sheet, retest filled",
+                base + [(True, "retest filled"), (True, f"stop within your cap ({t.risk_pct:.2f}%)")], plan, PDF_ALL_NOTE)))
     return out
 
 
@@ -250,6 +293,10 @@ def run(seen: dict, now: pd.Timestamp | None = None, lookback: str = "75min") ->
     """New setups from every taught model since the last run, one message. Never raises."""
     now = now or pd.Timestamp(datetime.now(timezone.utc))
     cutoff = now - pd.Timedelta(lookback)
+    last = seen.get("_last_run")
+    if last:  # GitHub sometimes skips scheduled runs: look back to the previous run (dedupe stops repeats), max 24h
+        cutoff = max(min(cutoff, pd.Timestamp(last) - pd.Timedelta("15min")), now - pd.Timedelta("24h"))
+    seen["_last_run"] = now.isoformat()
     _CTX.clear()
     load_news(now)
     try:
@@ -274,9 +321,10 @@ def run(seen: dict, now: pd.Timestamp | None = None, lookback: str = "75min") ->
         print("sniper_models errors: " + "; ".join(errs[:5]))
     if not new:
         return []
-    main = [m for _, m in new if not m.startswith("FYI")]
-    main.sort(key=lambda m: 0 if m.startswith("A+") else 1)
-    fyi = [m for _, m in new if m.startswith("FYI")]
+    digest = lambda m: m.startswith("FYI") and "PLAN (" not in m  # entry plans always get their own message
+    main = [m for _, m in new if not digest(m)]
+    main.sort(key=lambda m: 0 if "A+ SETUP" in m.split("\n", 2)[0 if not m.startswith("✅") else 1] else 1)
+    fyi = [m for _, m in new if digest(m)]
     if fyi:  # losing models: one compact digest, not a ping each
         rows = []
         for m in fyi:

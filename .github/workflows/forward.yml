@@ -36,13 +36,7 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: |
-          H=$(date -u +%H)
-          if [ $((10#$H % 4)) -eq 0 ] || [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
-            python -m smc_bot widescan
-          else
-            echo "not a 4h close hour ($H UTC): skipped"
-          fi
+        run: python -m smc_bot widescan  # runs only if a 4h candle closed since the last wide scan
       - name: Save ledger, journal, health
         if: always()
         run: |
