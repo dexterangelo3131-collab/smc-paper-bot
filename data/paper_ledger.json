@@ -1,6 +1,22 @@
 {
   "balance": 1000.0,
   "risk_pct": 0.5,
-  "open": [],
+  "open": [
+    {
+      "key": "m15|ETH-USDT|2026-12-19 14:15:00+00:00|1",
+      "strategy": "m15",
+      "symbol": "ETH-USDT",
+      "direction": 1,
+      "entry": 1560.79,
+      "stop": 1549.4650000000001,
+      "target": 1563.865,
+      "qty": 0.44150110375276647,
+      "risk_usd": 5.0,
+      "fee_entry": 0.0002,
+      "opened": "2026-12-19 14:15:00+00:00",
+      "expires": "2026-12-19 17:15:00+00:00",
+      "note": "score 8"
+    }
+  ],
   "closed": []
 }
