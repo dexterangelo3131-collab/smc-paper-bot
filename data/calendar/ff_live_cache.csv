@@ -144,6 +144,7 @@ time,currency,impact,event,forecast,previous
 2026-12-21 11:00:00+00:00,GBP,Low,CBI Realized Sales,8,9
 2026-12-21 15:00:00+00:00,EUR,Low,Consumer Confidence,-17,-17
 2026-12-22 00:30:00+00:00,AUD,Low,Monetary Policy Meeting Minutes,,
+2026-12-22 05:00:00+00:00,JPY,Low,BOJ Core CPI y/y,,2.3%
 2026-12-22 07:00:00+00:00,GBP,Low,Current Account,-20.1B,-19.9B
 2026-12-22 07:00:00+00:00,GBP,Low,Final GDP q/q,0.7%,0.7%
 2026-12-22 07:00:00+00:00,GBP,Low,Public Sector Net Borrowing,10.9B,17.0B
