@@ -135,11 +135,11 @@ time,currency,impact,event,forecast,previous
 2026-12-18 15:00:00+00:00,USD,Medium,Revised UoM Consumer Sentiment,55.8,55.7
 2026-12-18 15:00:00+00:00,USD,Medium,Revised UoM Inflation Expectations,,3.5%
 2026-12-18 15:00:00+00:00,USD,Low,CB Leading Index m/m,-0.1%,-0.3%
+2026-12-21 07:02:00+00:00,CNY,Low,Foreign Direct Investment ytd/y,,-2.4%
 2026-12-21 00:30:00+00:00,AUD,Low,Private Sector Credit m/m,0.4%,0.4%
 2026-12-21 01:00:00+00:00,CNY,Low,1-y Loan Prime Rate,3.00%,3.00%
 2026-12-21 01:00:00+00:00,CNY,Low,5-y Loan Prime Rate,3.50%,3.50%
 2026-12-21 02:00:00+00:00,NZD,Low,Credit Card Spending y/y,,5.0%
-2026-12-21 07:02:00+00:00,CNY,Low,Foreign Direct Investment ytd/y,,-2.4%
 2026-12-21 11:00:00+00:00,EUR,Low,German Buba Monthly Report,,
 2026-12-21 11:00:00+00:00,GBP,Low,CBI Realized Sales,8,9
 2026-12-21 15:00:00+00:00,EUR,Low,Consumer Confidence,-17,-17
@@ -148,6 +148,7 @@ time,currency,impact,event,forecast,previous
 2026-12-22 07:00:00+00:00,GBP,Low,Final GDP q/q,0.7%,0.7%
 2026-12-22 07:00:00+00:00,GBP,Low,Public Sector Net Borrowing,10.9B,17.0B
 2026-12-22 07:00:00+00:00,GBP,Low,Revised Business Investment q/q,0.4%,0.4%
+2026-12-22 07:02:00+00:00,CNY,Low,Foreign Direct Investment ytd/y,,-2.4%
 2026-12-22 13:15:00+00:00,USD,Low,ADP Weekly Employment Change,,1.3K
 2026-12-22 13:30:00+00:00,CAD,Low,NHPI m/m,-0.1%,-0.2%
 2026-12-22 14:00:00+00:00,CNY,Low,CB Leading Index m/m,,-0.3%
