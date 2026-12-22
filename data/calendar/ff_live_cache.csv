@@ -136,6 +136,7 @@ time,currency,impact,event,forecast,previous
 2026-12-18 15:00:00+00:00,USD,Medium,Revised UoM Inflation Expectations,,3.5%
 2026-12-18 15:00:00+00:00,USD,Low,CB Leading Index m/m,-0.1%,-0.3%
 2026-12-21 07:02:00+00:00,CNY,Low,Foreign Direct Investment ytd/y,,-2.4%
+2026-12-22 07:02:00+00:00,CNY,Low,Foreign Direct Investment ytd/y,,-2.4%
 2026-12-21 00:30:00+00:00,AUD,Low,Private Sector Credit m/m,0.4%,0.4%
 2026-12-21 01:00:00+00:00,CNY,Low,1-y Loan Prime Rate,3.00%,3.00%
 2026-12-21 01:00:00+00:00,CNY,Low,5-y Loan Prime Rate,3.50%,3.50%
@@ -149,7 +150,6 @@ time,currency,impact,event,forecast,previous
 2026-12-22 07:00:00+00:00,GBP,Low,Final GDP q/q,0.7%,0.7%
 2026-12-22 07:00:00+00:00,GBP,Low,Public Sector Net Borrowing,10.9B,17.0B
 2026-12-22 07:00:00+00:00,GBP,Low,Revised Business Investment q/q,0.4%,0.4%
-2026-12-22 07:02:00+00:00,CNY,Low,Foreign Direct Investment ytd/y,,-2.4%
 2026-12-22 13:15:00+00:00,USD,Low,ADP Weekly Employment Change,,1.3K
 2026-12-22 13:30:00+00:00,CAD,Low,NHPI m/m,-0.1%,-0.2%
 2026-12-22 14:00:00+00:00,CNY,Low,CB Leading Index m/m,,-0.3%
@@ -157,6 +157,7 @@ time,currency,impact,event,forecast,previous
 2026-12-22 15:00:00+00:00,USD,Low,Richmond Manufacturing Index,4,3
 2026-12-22 21:30:00+00:00,USD,Low,API Weekly Statistical Bulletin,,
 2026-12-22 23:50:00+00:00,JPY,Low,Monetary Policy Meeting Minutes,,
+2026-12-23 07:02:00+00:00,CNY,Low,Foreign Direct Investment ytd/y,,-2.4%
 2026-12-23 09:00:00+00:00,CHF,Low,UBS Economic Expectations,,2.3
 2026-12-23 13:30:00+00:00,CAD,High,GDP m/m,0.2%,-0.3%
 2026-12-23 13:30:00+00:00,USD,High,Core PCE Price Index m/m,0.2%,0.3%
