@@ -38,9 +38,11 @@ def _save(s: dict):
 
 def local_open(symbol: str, direction: int, entry: float, stop: float, target: float | None, note: str = "",
                opened: str | None = None, key: str | None = None, expires: str | None = None,
-               strategy: str = "manual", fee_entry: float = 0.0005) -> dict | None:
+               strategy: str = "manual", fee_entry: float = 0.0005, limit: bool = False, fill_by: str | None = None,
+               cancel_px: float | None = None) -> dict | None:
     """Open a paper position. key de-duplicates (same setup never opened twice).
-    target=None means a trailing-stop trade (trend following); the stop is moved by local_update."""
+    target=None means a trailing-stop trade (trend following); the stop is moved by local_update.
+    limit=True is a resting order: dropped if not filled by fill_by, or if cancel_px trades before the fill."""
     s = _load()
     key = key or f"{symbol}|{opened}|{direction}"
     if any(p.get("key") == key for p in s["open"] + s["closed"]):
@@ -50,13 +52,15 @@ def local_open(symbol: str, direction: int, entry: float, stop: float, target: f
     pos = dict(key=key, strategy=strategy, symbol=symbol, direction=direction, entry=entry, stop=stop,
                target=target, qty=qty, risk_usd=risk_usd, fee_entry=fee_entry,
                opened=opened or datetime.now(timezone.utc).isoformat(), expires=expires, note=note)
+    if limit:
+        pos.update(limit=True, fill_by=fill_by, cancel_px=cancel_px)
     s["open"].append(pos)
     _save(s)
     return pos
 
 
 def _walk_limit(p: dict, taker: float, maker: float):
-    """Resting-limit trades (m15): replay 1-minute candles so a target hit BEFORE the fill can't count.
+    """Resting-limit trades (m15, FVG retraces): replay 1-minute candles so a target hit BEFORE the fill can't count.
     Fill = a 1m candle trades THROUGH the entry (a touch is not a fill). The fill candle can stop us out
     but can't pay the target. Returns ('open', None) | ('missed', t) | ('closed', (t, px, how, fee))."""
     d = p["direction"]
@@ -64,6 +68,8 @@ def _walk_limit(p: dict, taker: float, maker: float):
     px = fetch_bingx(p["symbol"], "1m", start=str(opened.date()), cache=False)
     px = px[px.index >= opened.floor("1min")].iloc[:-1]  # last 1m bar still forming
     exp = pd.Timestamp(p["expires"]) if p.get("expires") else None
+    fill_by = pd.Timestamp(p["fill_by"]) if p.get("fill_by") else exp
+    cancel = p.get("cancel_px")
     filled = pd.Timestamp(p["filled_at"]) if p.get("filled_at") else None
     for t, b in px.iterrows():
         if filled is None:
@@ -73,7 +79,9 @@ def _walk_limit(p: dict, taker: float, maker: float):
                 if (d == 1 and b.low <= p["stop"]) or (d == -1 and b.high >= p["stop"]):
                     return "closed", (t, p["stop"], "stop", taker + 0.0002)
                 continue
-            if exp is not None and t + pd.Timedelta("1min") >= exp:
+            if cancel is not None and ((d == 1 and b.high >= cancel) or (d == -1 and b.low <= cancel)):
+                return "missed", t
+            if fill_by is not None and t + pd.Timedelta("1min") >= fill_by:
                 return "missed", t
             continue
         if t <= filled:
@@ -95,7 +103,7 @@ def local_update(taker: float = 0.0005, maker: float = 0.0002, trail_fn=None) ->
     still = []
     for p in s["open"]:
         d = p["direction"]
-        if p.get("strategy") == "m15":
+        if p.get("strategy") == "m15" or p.get("limit"):
             state, info = _walk_limit(p, taker, maker)
             if state == "missed":  # limit never traded through before expiry: no trade, no P&L
                 s.setdefault("missed", []).append({**p, "missed_at": str(info)})
