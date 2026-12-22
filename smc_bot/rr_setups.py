@@ -33,10 +33,15 @@ QUIET = pd.Timedelta("24h")  # no second alert for the same coin and direction i
 EVIDENCE = {
     "rr_break_1d": (0, "daily 20-day breakout", "90D", [(2, 51, 0.50, 0.01), (3, 45, 0.73, 0.01)], 207, 18),
     "rr_break_4h": (1, "4h 120-bar breakout", "40D", [(2, 47, 0.39, 0.02), (3, 39, 0.51, 0.02)], 434, 16),
-    "rr_crt_d1": (2, "daily CRT with the 4h trend", "10D", [(2, 38, 0.10, 0.06), (3, 34, 0.33, 0.07)], 282, 14),
-    "rr_crt_h4_choch": (3, "4H CRT + 1h CHoCH with the 4h trend", "3D", [(2, 40, 0.16, 0.07), (3, 38, 0.31, 0.07)], 184, 8),
-    "rr_crt_h4_fvg": (4, "4H CRT + 1h FVG retrace with the 4h trend", "3D", [(2, 39, 0.14, 0.06), (3, 33, 0.23, 0.07)], 486, 15),
+    # From YouTube and GitHub (yt_setups.py). Also profitable on 7 coins never used to pick them, so they rank above the CRT setups.
+    "rr_yt_st": (2, "4h Supertrend flip with the 200 EMA", "83D", [(2, 39, 0.18, 0.04), (3, 31, 0.23, 0.04)], 607, 14),
+    "rr_yt_vol": (3, "3h volatility breakout", "62D", [(2, 38, 0.13, 0.03), (3, 31, 0.22, 0.03)], 1340, 21),
+    "rr_yt_zone": (4, "15m supply/demand zone with the 4h trend", "5D", [(2, 40, 0.20, 0.14), (3, 31, 0.26, 0.15)], 1341, 15),
+    "rr_crt_d1": (5, "daily CRT with the 4h trend", "10D", [(2, 38, 0.10, 0.06), (3, 34, 0.33, 0.07)], 282, 14),
+    "rr_crt_h4_choch": (6, "4H CRT + 1h CHoCH with the 4h trend", "3D", [(2, 40, 0.16, 0.07), (3, 38, 0.31, 0.07)], 184, 8),
+    "rr_crt_h4_fvg": (7, "4H CRT + 1h FVG retrace with the 4h trend", "3D", [(2, 39, 0.14, 0.06), (3, 33, 0.23, 0.07)], 486, 15),
 }
+PAPER_ONLY = {"rr_yt_vol"}  # passed on the first 5 coins, but flat in 2026: tracked on paper, not sent to Telegram
 
 
 @dataclass
@@ -138,6 +143,7 @@ def scan(log: list, since: pd.Timestamp, now: pd.Timestamp | None = None) -> lis
     """Find setups that became tradable after `since`, open them on paper at 1:3, and return the newly opened
     ones, best evidence first. A coin already in a trade of the same setup is not a new signal (as tested)."""
     from .forward_ltf import _btc_bear_series, trend_state
+    from .yt_setups import find_supertrend, find_volatility, find_zone
     now = now or pd.Timestamp.now(tz="UTC")
     since = max(since, now - pd.Timedelta("24h"))
     bear, found = _btc_bear_series(), []
@@ -145,10 +151,13 @@ def scan(log: list, since: pd.Timestamp, now: pd.Timestamp | None = None) -> lis
         try:
             raw = fetch_bingx(sym, "1h", start=(now - pd.Timedelta(days=90)).strftime("%Y-%m-%d"), cache=False)
             h1, last = raw.iloc[:-1], raw.index[-1]
-            h4, d1 = (resample(h1, tf) for tf in ("4h", "1D"))
+            h3, h4, d1 = (resample(h1, tf) for tf in ("3h", "4h", "1D"))
+            h3 = h3[h3.index + pd.Timedelta("3h") <= last]
             h4, d1 = h4[h4.index + pd.Timedelta("4h") <= last], d1[d1.index + pd.Timedelta("1D") <= last]
             state = trend_state(sym, bear)
-            for s in find_breakouts(sym, h1, h4, state, now, d1) + find_crt(sym, h1, h4, state, now):
+            m15 = fetch_bingx(sym, "15m", start=(now - pd.Timedelta(days=30)).strftime("%Y-%m-%d"), cache=False).iloc[:-1]
+            for s in (find_breakouts(sym, h1, h4, state, now, d1) + find_supertrend(sym, h4, now)
+                      + find_volatility(sym, h3, now) + find_zone(sym, m15, state, now) + find_crt(sym, h1, h4, state, now)):
                 if s.time < since:
                     continue
                 live = tradable(s, raw, now)
@@ -157,7 +166,7 @@ def scan(log: list, since: pd.Timestamp, now: pd.Timestamp | None = None) -> lis
         except Exception as e:  # one coin must not stop the others
             log.append(f"rr {sym} error: {e}")
     found.sort(key=lambda s: (EVIDENCE[s.kind][0], SYMBOLS.index(s.sym)))
-    return [s for s in found if _paper(s, now, log)]
+    return [s for s in found if _paper(s, now, log) and s.kind not in PAPER_ONLY]
 
 
 def _paper(s: Signal, now: pd.Timestamp, log: list) -> bool:
@@ -196,7 +205,8 @@ def card(s: Signal, others: list[Signal] = ()) -> str:
     f, risk = SM._fmt, abs(s.entry - s.stop)
     sgt = lambda t: t.tz_convert("Asia/Singapore").strftime("%a %H:%M")
     out = [f"{coin} {side}, 1:2 to 1:3", f"Setup: {name}", "",
-           (f"Entry: LIMIT {f(s.entry)}, cancel if not filled by {sgt(s.fill_by)} SGT or if {f(s.cancel_px)} trades first"
+           (f"Entry: LIMIT {f(s.entry)}, cancel if not filled by {sgt(s.fill_by)} SGT"
+            + (f" or if {f(s.cancel_px)} trades first" if s.cancel_px else "")
             if s.limit else f"Entry: around {f(s.entry)} (price now)"),
            f"Stop: {f(s.stop)} ({risk / s.entry * 100:.2f}% away)",
            f"Target 1:2: {f(s.target(2))}", f"Target 1:3: {f(s.target(3))}",
@@ -211,13 +221,13 @@ def card(s: Signal, others: list[Signal] = ()) -> str:
         out.append("• Red folder within 12h: " + "; ".join(news) if news else "• No USD red folder within 12h")
     except Exception as e:
         print(f"rr context skipped: {type(e).__name__}: {e}")
-    out += ["", f"Tested {n} times since 2019 (at 1:3), before fees:",
+    out += ["", f"Tested {n} times since {2020 if s.kind.startswith('rr_yt') else 2019} (at 1:3), before fees:",
             *[f"• 1:{rr}: won {w}%, {g:+.2f}R per trade (fees about {fee:.2f}R)" for rr, w, g, fee in table],
             f"• Longest losing run at 1:3: {streak} trades"]
     if others:
         out += ["", "Same signal, likely the same bet: " + ", ".join(
             f"{o.sym.replace('-USDT', '')} {'long' if o.direction == 1 else 'short'}" for o in others)]
-    return with_chart("\n".join(out), sym=s.sym, tf="4h" if "break" in s.kind or s.kind == "rr_crt_d1" else "1h", entry=s.entry,
+    return with_chart("\n".join(out), sym=s.sym, tf="4h" if "break" in s.kind or s.kind in ("rr_crt_d1", "rr_yt_st") else "1h", entry=s.entry,
                       stop=s.stop, targets=[s.target(2), s.target(3)], title=f"{coin} {side} - {name}")
 
 
