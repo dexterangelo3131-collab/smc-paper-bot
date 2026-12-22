@@ -4,7 +4,7 @@
   "gold long stop 3640 tp 3720"      (no entry = current price)
 
 Answer: bias, every confirmation (D1/4H structure, mid-range, premium/discount, M15 sweep, M5 CHoCH with
-displacement, killzone, red folder), stop size vs the user's cap, fees in R, R:R to the target or the next 4H
+displacement, killzone, red folder), stop size vs the user's cap, fees in R (information only), R:R to the target (1:2 minimum) or the next 4H
 liquidity, whether the A+ 4h trend agrees, a chart, and a verdict: SKIP / CAUTION / ALL CONFIRMATIONS.
 The verdict is a checklist result, not a prediction. The user makes the call.
 """
@@ -102,12 +102,11 @@ def analyze(q: dict) -> str:
     cap = 0.3 if q["fx"] else 0.6
     checks.append((pct <= cap, f"stop {pct:.2f}% {'within' if pct <= cap else 'WIDER than'} your cap ({cap}%"
                    + (", ~30 pips" if q["fx"] else "") + ")"))
-    checks.append((fee_r < 0.15, f"fees ~{fee_r:.2f}R " + ("(fine)" if fee_r < 0.15 else "(eats your edge: widen the stop or skip)")))
+    checks.append((None, f"fees ~{fee_r:.2f}R (for information)"))
     tgt = q["tps"][0] if q["tps"] else (c["hi"] if d == 1 else c["lo"])
     rr = (tgt - entry) * d / risk if np.isfinite(tgt) else np.nan
     if np.isfinite(rr) and rr > 0:
-        checks.append((rr - fee_r >= 1.5, f"R:R {rr:.1f} to {'your TP' if q['tps'] else 'next 4H liquidity'} {tgt:.5g}"
-                       f" (after fees {rr - fee_r:.1f})"))
+        checks.append((rr >= 1.995, f"R:R {'meets' if rr >= 1.995 else 'BELOW'} your 1:2 minimum: 1:{rr:.1f} to {'your TP' if q['tps'] else 'next 4H liquidity'} {tgt:.5g}"))
     else:
         checks.append((None, "no 4H liquidity ahead: target is your call"))
     trend_line = ""
@@ -121,7 +120,7 @@ def analyze(q: dict) -> str:
         except Exception:
             pass
     bad = [t for x, t in checks if x is False]
-    hard = [t for t in bad if "WIDER" in t or "RED FOLDER" in t or "MID-RANGE" in t or "eats" in t]
+    hard = [t for t in bad if "WIDER" in t or "RED FOLDER" in t or "MID-RANGE" in t or "BELOW your" in t]
     ok = sum(1 for x, _ in checks if x)
     tot = sum(1 for x, _ in checks if x is not None)
     if hard:

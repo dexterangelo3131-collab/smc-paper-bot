@@ -32,11 +32,6 @@ jobs:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
         run: python -m smc_bot forward
-      - name: Wide scan (all coins + forex + metals), after each 4h close
-        env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
-          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
-        run: python -m smc_bot widescan  # runs only if a 4h candle closed since the last wide scan
       - name: Save ledger, journal, health
         if: always()
         run: |
