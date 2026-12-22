@@ -62,14 +62,13 @@ def test_notify_messages_and_heartbeat(tmp_path, monkeypatch):
     led = {"balance": 1004.2, "open": [1], "closed": []}
     closed = [dict(strategy="ptrend4h_ls", symbol="ETH-USDT", direction=1, exit_kind="stop", exit=1500, r=1.8, pnl=9.0)]
     now = datetime(2026, 12, 18, 2, 0, tzinfo=timezone.utc)  # 10 AM SGT
-    monkeypatch.setattr("smc_bot.sniper._live_heads_up", lambda *a, **k: [])
-    monkeypatch.setattr("smc_bot.sniper_models.run", lambda *a, **k: [])
-    monkeypatch.setattr("smc_bot.sniper_models.context", lambda *a, **k: dict(d1=1, h4=1, lo=40000.0, hi=60000.0, pd=0.6, price=50000.0))
+    monkeypatch.setattr("smc_bot.rr_setups.alerts", lambda found, sent, now: ["BTC LONG, 1:2 to 1:3"] if found else [])
     msgs = notify.after_run(["OPEN ptrend4h_ls BTC-USDT LONG @ 50000, stop 47000"], closed,
-                            {"status": "OK"}, led, now=now, missed_hours=9)
+                            {"status": "OK"}, led, now=now, missed_hours=13, found=["x"])
     assert not any("CLOSE ptrend" in m for m in msgs)  # paper ledger is silent
-    assert any(m.startswith("A+ SETUP [BEST EVIDENCE] BTC LONG") and "Confirmations" in m for m in msgs)
-    assert any("not running for about 9 h" in m for m in msgs)
+    assert not any("A+ SETUP" in m or "FYI" in m for m in msgs)  # old legs' OPEN lines no longer alert
+    assert msgs[0] == "BTC LONG, 1:2 to 1:3"
+    assert any("not running for about 13 h" in m for m in msgs)
     assert any("Morning check" in m for m in msgs)
     # same day again: no heartbeat, no trade -> nothing; one WARN is not alerted
     assert notify.after_run([], [], {"status": "WARN"}, led, now=now) == []
@@ -85,10 +84,8 @@ def test_send_never_raises_without_setup(tmp_path, monkeypatch):
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN", raising=False)
     monkeypatch.delenv("TELEGRAM_CHAT_ID", raising=False)
     assert notify.send("x") is False and not notify.enabled()
-    monkeypatch.setattr("smc_bot.sniper._live_heads_up", lambda *a, **k: [])
-    monkeypatch.setattr("smc_bot.sniper_models.run", lambda *a, **k: [])
-    monkeypatch.setattr("smc_bot.sniper_models.context", lambda *a, **k: dict(d1=1, h4=1, lo=1.0, hi=20.0, pd=0.6, price=10.0))
-    assert notify.after_run(["OPEN trend BTC-USDT LONG @ 10, stop 9"], [], {"status": "OK"}, {"balance": 1, "open": [], "closed": []})  # builds, sends nothing
+    assert notify.after_run(["OPEN trend BTC-USDT LONG @ 10, stop 9"], [], {"status": "OK"}, {"balance": 1, "open": [], "closed": []},
+                            now=datetime(2026, 12, 18, 2, 0, tzinfo=timezone.utc))  # builds, sends nothing
 
 
 def test_auto_chat_id_locks_first_private_chat(tmp_path, monkeypatch):

@@ -22,6 +22,14 @@ STRATS = {
                 exp_win="82–86%", exp_r="≈0 to +0.06R", exp_note="many small wins, rare bigger losses"),
     "trend": dict(name="20-day breakout", sub="long only, 4×ATR trailing stop, BTC/ETH/SOL/BNB/XRP",
                   exp_win="≈48%", exp_r="≈+1.9R", exp_note="few trades a year, long flat stretches"),
+    "rr_break_4h": dict(name="4h breakout, 1:3", sub="long, 3×ATR stop, fixed 1:3", exp_win="≈39%", exp_r="≈+0.51R before fees", exp_note="losing runs up to 16"),
+    "rr_break_1d": dict(name="Daily breakout, 1:3", sub="long, 3×ATR stop, fixed 1:3", exp_win="≈45%", exp_r="≈+0.73R before fees", exp_note="losing runs up to 18"),
+    "rr_yt_st": dict(name="4h Supertrend + 200 EMA, 1:3", sub="stop 1.5×ATR, fixed 1:3", exp_win="≈31%", exp_r="≈+0.23R before fees", exp_note="losing runs up to 14"),
+    "rr_yt_vol": dict(name="3h volatility breakout, 1:3", sub="stop 2×ATR, fixed 1:3", exp_win="≈31%", exp_r="≈+0.22R before fees", exp_note="losing runs up to 21"),
+    "rr_yt_zone": dict(name="15m supply/demand zone with 4h trend, 1:3", sub="limit at the zone, stop past it", exp_win="≈31%", exp_r="≈+0.26R before fees, about +0.11R after", exp_note="losing runs up to 15"),
+    "rr_crt_d1": dict(name="Daily CRT with 4h trend, 1:3", sub="stop beyond the sweep", exp_win="≈34%", exp_r="≈+0.33R before fees", exp_note="losing runs up to 14"),
+    "rr_crt_h4_choch": dict(name="4H CRT + 1h CHoCH with 4h trend, 1:3", sub="stop beyond the sweep", exp_win="≈38%", exp_r="≈+0.31R before fees", exp_note="losing runs up to 8"),
+    "rr_crt_h4_fvg": dict(name="4H CRT + 1h FVG with 4h trend, 1:3", sub="limit at the FVG, stop beyond the sweep", exp_win="≈33%", exp_r="≈+0.23R before fees", exp_note="losing runs up to 15"),
 }
 
 

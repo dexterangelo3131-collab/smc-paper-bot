@@ -70,7 +70,8 @@ def _delta(px: pd.DataFrame, a: int, b: int) -> float:
     return float((2 * tb - v) / v) if v > 0 else float("nan")
 
 
-def build_setups(px1h: pd.DataFrame, cfg: Config) -> pd.DataFrame:
+def build_setups(px1h: pd.DataFrame, cfg: Config, pending: list | None = None) -> pd.DataFrame:
+    """pending: if a list is passed, FVG retrace orders still waiting for their fill at the last bar are appended to it."""
     htf = resample(px1h, cfg.setup_tf, offset=cfg.daily_offset if cfg.setup_tf == "1D" else cfg.setup_offset)
     daily = resample(px1h, cfg.bias_tf, offset=cfg.daily_offset if cfg.bias_tf == "1D" else None)
     dst = smc.structure(daily, cfg.daily_swing_n)
@@ -127,14 +128,20 @@ def build_setups(px1h: pd.DataFrame, cfg: Config) -> pd.DataFrame:
             if (d == 1 and (seg.low.min() <= s.stop or seg.high.max() >= s.target)) or \
                (d == -1 and (seg.high.max() >= s.stop or seg.low.min() <= s.target)):
                 continue
-            fill = None
+            fill, ran = None, False
             for jj in range(g.idx + 1, min(g.idx + 1 + cfg.fvg_wait_bars, len(px1h))):
                 if (d == 1 and px1h.high.iat[jj] >= s.target) or (d == -1 and px1h.low.iat[jj] <= s.target):
+                    ran = True
                     break  # ran to target without us
                 if (d == 1 and px1h.low.iat[jj] <= lvl) or (d == -1 and px1h.high.iat[jj] >= lvl):
                     fill = jj
                     break
             if fill is None:
+                if pending is not None and not ran and g.idx + 1 + cfg.fvg_wait_bars > len(px1h):
+                    step = pd.Timedelta(cfg.base_tf)
+                    pending.append(dict(sweep_bar=t_open, direction=d, entry=float(lvl), stop=float(s.stop), target=float(s.target),
+                                        armed_time=px1h.index[g.idx] + step,
+                                        expires=px1h.index[g.idx] + step * (1 + cfg.fvg_wait_bars)))
                 continue
             i_entry, limit_fill, confirmed = fill, True, True
         entry = lvl if limit_fill else px1h.open.iat[i_entry]

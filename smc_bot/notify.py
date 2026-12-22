@@ -8,7 +8,7 @@ Setup (once):
   4. Run:  .venv\\Scripts\\python -m smc_bot telegram
      It finds your chat id, saves TELEGRAM_CHAT_ID to .env and sends a test message.
 
-What it sends: analyst briefs for setups from every taught model (best evidence first), 4h breakout heads-ups,
+What it sends: the tested 1:2 to 1:3 setups (rr_setups.py, at most 2 a run),
 health ALERT (3 failing runs in a row) and recovery, scanner gaps, and a morning check. Paper trades are NOT pinged:
 the paper ledger keeps running silently as the honest track record. If Telegram is not set up or is
 unreachable, the forward test carries on exactly as before.
@@ -155,15 +155,18 @@ def _fmt_close(c: dict) -> str:
 
 
 def after_run(log: list[str], new_closed: list[dict], health: dict, ledger: dict, now: datetime | None = None,
-              missed_hours: float = 0.0) -> list[str]:
+              missed_hours: float = 0.0, found: list | None = None) -> list[str]:
     """Build and send this run's alerts. Returns the messages (for tests and the log)."""
     now = now or datetime.now(timezone.utc)
     st = _load_state()
     msgs = []
-    from . import sniper
-    # analyst briefs only; the paper ledger runs silently as the track record (no open/close pings)
-    msgs += sniper.run(log, st.setdefault("heads_up", {}), st.setdefault("models", {}))
-    if missed_hours >= 3:
+    # only the tested 1:2 to 1:3 setups; the paper ledger runs silently as the track record (no open/close pings)
+    try:
+        from . import rr_setups
+        msgs += rr_setups.alerts(found or [], st.setdefault("rr_sent", {}), pd.Timestamp(now))
+    except Exception as e:
+        print(f"rr alerts failed: {type(e).__name__}: {e}")
+    if missed_hours >= 12:  # GitHub skips a few hours most days, and the next run looks back over the gap
         msgs.append(f"Scanner was not running for about {missed_hours:.0f} h. Setups in that window may be missed.")
     # one failing run (a BingX hiccup) is normal; alert only at ALERT = 3 failing runs in a row
     status = health.get("status", "OK")
@@ -179,7 +182,7 @@ def after_run(log: list[str], new_closed: list[dict], health: dict, ledger: dict
     sgt_hour = datetime.fromtimestamp(sgt, timezone.utc).hour
     if sgt_hour >= 9 and st.get("last_heartbeat_sgt_day") != sgt_day:
         cl = ledger.get("closed", [])
-        msgs.append(f"Morning check: scanner running, health {status}. No message = no setup worth your time. "
+        msgs.append(f"Morning check: scanner running, health {status}. No message = no 1:2 to 1:3 setup right now. "
                     f"Silent paper track record: {len(cl)} closed, balance ${ledger['balance']:.2f}. "
                     "No message like this by 10 AM = scanner not running.")
         st["last_heartbeat_sgt_day"] = sgt_day
