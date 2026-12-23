@@ -20,6 +20,8 @@ No fixed 1:2 or 1:3 rule qualified (0 of 130). 2004-14: 31 of 130 were above zer
 
 London breakouts, Asian-range sweeps, previous-day and previous-week sweeps, daily and 4h CRT, 20/55-day breakouts, inside days, RSI(2), weekend gaps, London-fix trades, currency strength: none qualified.
 
+**Ignoring costs does not rescue it.** Judged before costs, six rules pass 2004-20 (Asian-range sweep, 4h 20 EMA cross, previous-day sweep variants, +0.04 to +0.08R). In 2021-26 they made -0.05 to +0.05R before costs and every 95% range included zero. This check was run after the unseen years were opened.
+
 ## Gold
 Five gold rules went to the unseen years. None had a 95% range above zero there.
 
