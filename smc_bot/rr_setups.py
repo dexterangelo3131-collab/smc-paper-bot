@@ -10,6 +10,9 @@ entry, came back more than half way to the stop, touched the stop or reached 1R,
 2R and 3R from the price you can get now, so the ratio in the message is the ratio you take.
 The paper ledger takes every one of them at 1:3. Paper only: nothing here places orders.
 
+Since 23 Dec 2026 the user trades on Exness (broker.py), which lists only BTC and ETH of the five coins, so only those two
+are scanned and the numbers below are for those two, with Exness costs (research/REPORT_EXNESS.md).
+
 Adding a setup: write a find_xxx(sym, h1, h4, state, now) -> list[Signal] and add its tested numbers to EVIDENCE.
 """
 from __future__ import annotations
@@ -19,29 +22,32 @@ from dataclasses import dataclass
 import numpy as np
 import pandas as pd
 
+from . import broker as B
 from . import paper as P
 from .data import fetch_bingx, resample
 from .smc import atr
 
-SYMBOLS = ["BTC-USDT", "ETH-USDT", "SOL-USDT", "BNB-USDT", "XRP-USDT"]  # the only coins tested
+SYMBOLS = B.CRYPTO     # the tested coins that Exness lists
 RR_MIN, RR_MAX = 2.0, 3.0
 CHASE = 0.25          # max distance past the entry, in R
-MAX_ALERTS = 2        # per run: the five coins move together, so five alerts are mostly one bet
+MAX_ALERTS = 2        # per run: the coins move together, so more alerts are mostly one bet
 QUIET = pd.Timedelta("24h")  # no second alert for the same coin and direction inside this window
 
 # kind -> (rank, name, hold limit, [(rr, win %, gross R, fee R)], trades tested, longest losing run at 1:3)
 EVIDENCE = {
-    "rr_break_1d": (0, "daily 20-day breakout", "90D", [(2, 51, 0.50, 0.01), (3, 45, 0.73, 0.01)], 207, 18),
-    "rr_break_4h": (1, "4h 120-bar breakout", "40D", [(2, 47, 0.39, 0.02), (3, 39, 0.51, 0.02)], 434, 16),
+    "rr_break_1d": (0, "daily 20-day breakout", "90D", [(2, 48, 0.42, 0.01), (3, 44, 0.62, 0.01)], 81, 14),
+    "rr_break_4h": (1, "4h 120-bar breakout", "40D", [(2, 46, 0.36, 0.02), (3, 40, 0.57, 0.02)], 180, 8),
     # From YouTube and GitHub (yt_setups.py). Also profitable on 7 coins never used to pick them, so they rank above the CRT setups.
-    "rr_yt_st": (2, "4h Supertrend flip with the 200 EMA", "83D", [(2, 39, 0.18, 0.04), (3, 31, 0.23, 0.04)], 607, 14),
-    "rr_yt_vol": (3, "3h volatility breakout", "62D", [(2, 38, 0.13, 0.03), (3, 31, 0.22, 0.03)], 1340, 21),
-    "rr_yt_zone": (4, "15m supply/demand zone with the 4h trend", "5D", [(2, 40, 0.20, 0.14), (3, 31, 0.26, 0.15)], 1341, 15),
-    "rr_crt_d1": (5, "daily CRT with the 4h trend", "10D", [(2, 38, 0.10, 0.06), (3, 34, 0.33, 0.07)], 282, 14),
-    "rr_crt_h4_choch": (6, "4H CRT + 1h CHoCH with the 4h trend", "3D", [(2, 40, 0.16, 0.07), (3, 38, 0.31, 0.07)], 184, 8),
-    "rr_crt_h4_fvg": (7, "4H CRT + 1h FVG retrace with the 4h trend", "3D", [(2, 39, 0.14, 0.06), (3, 33, 0.23, 0.07)], 486, 15),
+    "rr_yt_st": (2, "4h Supertrend flip with the 200 EMA", "83D", [(2, 41, 0.22, 0.04), (3, 32, 0.27, 0.04)], 246, 16),
+    "rr_yt_vol": (3, "3h volatility breakout (all five coins)", "62D", [(2, 38, 0.13, 0.03), (3, 31, 0.22, 0.03)], 1340, 21),
+    "rr_yt_zone": (4, "15m supply/demand zone with the 4h trend", "5D", [(2, 39, 0.18, 0.17), (3, 31, 0.25, 0.17)], 596, 17),
+    "rr_crt_d1": (5, "daily CRT with the 4h trend", "10D", [(2, 40, 0.19, 0.05), (3, 36, 0.39, 0.05)], 118, 13),
+    "rr_crt_h4_choch": (6, "4H CRT + 1h CHoCH with the 4h trend", "3D", [(2, 43, 0.21, 0.06), (3, 40, 0.37, 0.06)], 91, 7),
+    "rr_crt_h4_fvg": (7, "4H CRT + 1h FVG retrace with the 4h trend", "3D", [(2, 38, 0.10, 0.07), (3, 33, 0.20, 0.07)], 222, 10),
 }
-PAPER_ONLY = {"rr_yt_vol"}  # passed on the first 5 coins, but flat in 2026: tracked on paper, not sent to Telegram
+# Tracked on paper, not sent to Telegram: rr_yt_vol was flat in 2026, and rr_crt_h4_choch lost on BTC and ETH in 2024-26
+# (-0.20R at 1:3), so it no longer passes the "profit in both periods" rule on the coins that can be traded.
+PAPER_ONLY = {"rr_yt_vol", "rr_crt_h4_choch"}
 
 
 @dataclass
@@ -174,7 +180,7 @@ def _paper(s: Signal, now: pd.Timestamp, log: list) -> bool:
         return False  # one open trade per coin and setup, as tested
     hold = pd.Timedelta(EVIDENCE[s.kind][2])
     pos = P.local_open(s.sym, s.direction, s.entry, s.stop, s.target(RR_MAX), opened=now.isoformat(), key=s.key, strategy=s.kind,
-                       expires=((s.fill_by if s.limit else now) + hold).isoformat(), fee_entry=0.0002 if s.limit else 0.0007,
+                       expires=((s.fill_by if s.limit else now) + hold).isoformat(), fee_entry=B.side_cost(s.sym, market=not s.limit),
                        note=f"{EVIDENCE[s.kind][1]}, 1:3", limit=s.limit, fill_by=s.fill_by.isoformat() if s.limit else None,
                        cancel_px=s.cancel_px)
     if pos:
@@ -210,7 +216,10 @@ def card(s: Signal, others: list[Signal] = ()) -> str:
             if s.limit else f"Entry: around {f(s.entry)} (price now)"),
            f"Stop: {f(s.stop)} ({risk / s.entry * 100:.2f}% away)",
            f"Target 1:2: {f(s.target(2))}", f"Target 1:3: {f(s.target(3))}",
-           f"Size for $5 risk: {5 / risk:.4g} {coin} (${5 / risk * s.entry:,.0f} position)",
+           B.size_line(s.sym, s.entry, s.stop),
+           "", f"Prices are BingX's; {B.NAME} on MT5 can differ a little. "
+           + (f"Shift all levels by the gap you see, keeping the stop {f(risk)} away" if s.limit else
+              f"From your own fill: stop {f(risk)} away, targets {f(2 * risk)} and {f(3 * risk)}"),
            "", "Why it was sent:", *[("✅ " if ok else "❌ ") + t for ok, t in s.checks]]
     try:
         c = SM.context(s.sym, None)
@@ -221,8 +230,8 @@ def card(s: Signal, others: list[Signal] = ()) -> str:
         out.append("• Red folder within 12h: " + "; ".join(news) if news else "• No USD red folder within 12h")
     except Exception as e:
         print(f"rr context skipped: {type(e).__name__}: {e}")
-    out += ["", f"Tested {n} times since {2020 if s.kind.startswith('rr_yt') else 2019} (at 1:3), before fees:",
-            *[f"• 1:{rr}: won {w}%, {g:+.2f}R per trade (fees about {fee:.2f}R)" for rr, w, g, fee in table],
+    out += ["", f"Tested {n} times on BTC and ETH since 2020 (at 1:3), before costs:",
+            *[f"• 1:{rr}: won {w}%, {g:+.2f}R per trade ({B.NAME} costs about {fee:.2f}R)" for rr, w, g, fee in table],
             f"• Longest losing run at 1:3: {streak} trades"]
     if others:
         out += ["", "Same signal, likely the same bet: " + ", ".join(

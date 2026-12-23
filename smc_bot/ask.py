@@ -4,7 +4,7 @@
   "gold long stop 3640 tp 3720"      (no entry = current price)
 
 Answer: bias, every confirmation (D1/4H structure, mid-range, premium/discount, M15 sweep, M5 CHoCH with
-displacement, killzone, red folder), stop size vs the user's cap, fees in R (information only), R:R to the target (1:2 minimum) or the next 4H
+displacement, killzone, red folder), stop size vs the user's cap, Exness costs in R (information only), R:R to the target (1:2 minimum) or the next 4H
 liquidity, whether the A+ 4h trend agrees, a chart, and a verdict: SKIP / CAUTION / ALL CONFIRMATIONS.
 The verdict is a checklist result, not a prediction. The user makes the call.
 """
@@ -14,6 +14,8 @@ import re
 
 import numpy as np
 import pandas as pd
+
+from . import broker as B
 
 G10 = {"USD", "EUR", "GBP", "JPY", "AUD", "NZD", "CAD", "CHF"}
 ALIASES = {"GOLD": "NCCOGOLD2USD-USDT", "XAU": "NCCOGOLD2USD-USDT", "XAUUSD": "NCCOGOLD2USD-USDT",
@@ -87,7 +89,8 @@ def analyze(q: dict) -> str:
     if risk <= 0:
         return f"{name} {side}: your stop {stop:.5g} is on the wrong side of the entry {entry:.5g}."
     pct = risk / entry * 100
-    fee_r = 0.0007 * 2 * entry / risk  # taker in + out + slippage
+    listed = sym in B.MARKETS
+    fee_r = 2 * B.side_cost(sym, market=True) * entry / risk  # spread + slippage, in and out
     checks = [(c["d1"] == d, f"D1 structure {'agrees' if c['d1'] == d else 'does NOT agree'} ({SM._trend_word(c['d1'])})"),
               (c["h4"] == d, f"4H structure {'agrees' if c['h4'] == d else 'does NOT agree'} ({SM._trend_word(c['h4'])})"),
               SM._range_check(c["pd"], d), SM._side_check(c["pd"], d)]
@@ -102,7 +105,10 @@ def analyze(q: dict) -> str:
     cap = 0.3 if q["fx"] else 0.6
     checks.append((pct <= cap, f"stop {pct:.2f}% {'within' if pct <= cap else 'WIDER than'} your cap ({cap}%"
                    + (", ~30 pips" if q["fx"] else "") + ")"))
-    checks.append((None, f"fees ~{fee_r:.2f}R (for information)"))
+    if listed:
+        checks.append((None, f"{B.NAME} spread and slippage ~{fee_r:.2f}R (for information)"))
+    elif not q["fx"]:
+        checks.append((None, f"{name} is NOT on {B.NAME}'s crypto list (only BTC and ETH against USD)"))
     tgt = q["tps"][0] if q["tps"] else (c["hi"] if d == 1 else c["lo"])
     rr = (tgt - entry) * d / risk if np.isfinite(tgt) else np.nan
     if np.isfinite(rr) and rr > 0:
@@ -133,7 +139,7 @@ def analyze(q: dict) -> str:
              f"VERDICT: {verdict}",
              f"Confirmations {ok}/{tot}:",
              *[("  ✅ " if x else ("  ❌ " if x is False else "  • ")) + t for x, t in checks],
-             f"Size for $5 risk: {5 / risk:.4g} units (${5 / risk * entry:,.0f} notional)."]
+             B.size_line(sym, entry, stop)]
     if trend_line:
         lines.append(trend_line)
     return with_chart("\n".join(lines), sym=sym, tf="15m", entry=entry, stop=stop,
@@ -143,7 +149,7 @@ def analyze(q: dict) -> str:
 
 HELP = ("Send me a trade idea and I'll check it:\n"
         "  BTC long 97200 stop 96400\n  eth short 1480 sl 1500 tp 1420\n  EURUSD buy sl 1.0650\n  gold long stop 3640 tp 3720\n"
-        "No entry = current price. I check bias, sweep, CHoCH, range, killzone, news, fees in R and R:R. You decide.")
+        "No entry = current price. I check bias, sweep, CHoCH, range, killzone, news, costs in R and R:R. You decide.")
 
 
 def answer(text: str) -> str:
@@ -155,4 +161,4 @@ def answer(text: str) -> str:
     try:
         return analyze(q)
     except Exception as e:
-        return f"Couldn't check {q.get('name')}: {type(e).__name__}. Is it listed on BingX perps? ({str(e)[:100]})"
+        return f"Couldn't check {q.get('name')}: {type(e).__name__}. Prices come from BingX, is it listed there? ({str(e)[:100]})"

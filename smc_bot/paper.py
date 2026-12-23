@@ -17,6 +17,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from . import broker as B
 from .data import fetch_bingx
 
 STATE = Path(__file__).resolve().parent.parent / "data" / "paper_ledger.json"
@@ -38,7 +39,7 @@ def _save(s: dict):
 
 def local_open(symbol: str, direction: int, entry: float, stop: float, target: float | None, note: str = "",
                opened: str | None = None, key: str | None = None, expires: str | None = None,
-               strategy: str = "manual", fee_entry: float = 0.0005, limit: bool = False, fill_by: str | None = None,
+               strategy: str = "manual", fee_entry: float | None = None, limit: bool = False, fill_by: str | None = None,
                cancel_px: float | None = None) -> dict | None:
     """Open a paper position. key de-duplicates (same setup never opened twice).
     target=None means a trailing-stop trade (trend following); the stop is moved by local_update.
@@ -49,6 +50,7 @@ def local_open(symbol: str, direction: int, entry: float, stop: float, target: f
         return None
     risk_usd = s["balance"] * s["risk_pct"] / 100
     qty = risk_usd / abs(entry - stop)
+    fee_entry = B.side_cost(symbol, market=not limit) if fee_entry is None else fee_entry
     pos = dict(key=key, strategy=strategy, symbol=symbol, direction=direction, entry=entry, stop=stop,
                target=target, qty=qty, risk_usd=risk_usd, fee_entry=fee_entry,
                opened=opened or datetime.now(timezone.utc).isoformat(), expires=expires, note=note)
@@ -59,7 +61,7 @@ def local_open(symbol: str, direction: int, entry: float, stop: float, target: f
     return pos
 
 
-def _walk_limit(p: dict, taker: float, maker: float):
+def _walk_limit(p: dict, stop_cost: float, target_cost: float):
     """Resting-limit trades (m15, FVG retraces): replay 1-minute candles so a target hit BEFORE the fill can't count.
     Fill = a 1m candle trades THROUGH the entry (a touch is not a fill). The fill candle can stop us out
     but can't pay the target. Returns ('open', None) | ('missed', t) | ('closed', (t, px, how, fee))."""
@@ -77,7 +79,7 @@ def _walk_limit(p: dict, taker: float, maker: float):
                 filled = t
                 p["filled_at"] = str(t)
                 if (d == 1 and b.low <= p["stop"]) or (d == -1 and b.high >= p["stop"]):
-                    return "closed", (t, p["stop"], "stop", taker + 0.0002)
+                    return "closed", (t, p["stop"], "stop", stop_cost)
                 continue
             if cancel is not None and ((d == 1 and b.high >= cancel) or (d == -1 and b.low <= cancel)):
                 return "missed", t
@@ -87,24 +89,26 @@ def _walk_limit(p: dict, taker: float, maker: float):
         if t <= filled:
             continue
         if (d == 1 and b.low <= p["stop"]) or (d == -1 and b.high >= p["stop"]):
-            return "closed", (t, p["stop"], "stop", taker + 0.0002)
+            return "closed", (t, p["stop"], "stop", stop_cost)
         if p["target"] is not None and ((d == 1 and b.high >= p["target"]) or (d == -1 and b.low <= p["target"])):
-            return "closed", (t, p["target"], "target", maker)
+            return "closed", (t, p["target"], "target", target_cost)
         if exp is not None and t + pd.Timedelta("1min") >= exp:
-            return "closed", (t, b.close, "time", taker + 0.0002)
+            return "closed", (t, b.close, "time", stop_cost)
     return "open", None
 
 
-def local_update(taker: float = 0.0005, maker: float = 0.0002, trail_fn=None) -> dict:
+def local_update(trail_fn=None) -> dict:
     """Walk closed candles since each position opened: stop first, then target, then expiry.
     Limit-entry trades (m15) are replayed on 1m candles from the fill (see _walk_limit); others on 15m.
+    Costs are the broker's (broker.side_cost): half the spread a side, plus slippage on stops and time exits.
     trail_fn(symbol) -> new trailing stop for target-less (trend) trades."""
     s = _load()
     still = []
     for p in s["open"]:
         d = p["direction"]
+        stop_cost, target_cost = B.side_cost(p["symbol"], market=True), B.side_cost(p["symbol"], market=False)
         if p.get("strategy") == "m15" or p.get("limit"):
-            state, info = _walk_limit(p, taker, maker)
+            state, info = _walk_limit(p, stop_cost, target_cost)
             if state == "missed":  # limit never traded through before expiry: no trade, no P&L
                 s.setdefault("missed", []).append({**p, "missed_at": str(info)})
                 continue
@@ -127,18 +131,18 @@ def local_update(taker: float = 0.0005, maker: float = 0.0002, trail_fn=None) ->
             closed = None
             for t, b in px.iterrows():
                 if (d == 1 and b.low <= p["stop"]) or (d == -1 and b.high >= p["stop"]):
-                    closed = (t, p["stop"], "stop", taker + 0.0002)
+                    closed = (t, p["stop"], "stop", stop_cost)
                     break
                 if p["target"] is not None and ((d == 1 and b.high >= p["target"]) or (d == -1 and b.low <= p["target"])):
-                    closed = (t, p["target"], "target", maker)
+                    closed = (t, p["target"], "target", target_cost)
                     break
                 if p.get("expires") and t + pd.Timedelta("15min") >= pd.Timestamp(p["expires"]):
-                    closed = (t, b.close, "time", taker + 0.0002)
+                    closed = (t, b.close, "time", stop_cost)
                     break
         if closed:
             t, xp, how, fx = closed
             gross = (xp - p["entry"]) * d * p["qty"]
-            fees = p.get("fee_entry", taker) * p["entry"] * p["qty"] + fx * xp * p["qty"]
+            fees = p.get("fee_entry", stop_cost) * p["entry"] * p["qty"] + fx * xp * p["qty"]
             pnl = gross - fees
             s["balance"] += pnl
             s["closed"].append({**p, "closed": str(t), "exit": xp, "exit_kind": how, "pnl": pnl,
