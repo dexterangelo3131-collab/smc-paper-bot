@@ -22,6 +22,7 @@ STRATS = {
                 exp_win="82–86%", exp_r="≈0 to +0.06R", exp_note="many small wins, rare bigger losses"),
     "trend": dict(name="20-day breakout", sub="long only, 4×ATR trailing stop, BTC/ETH/SOL/BNB/XRP",
                   exp_win="≈48%", exp_r="≈+1.9R", exp_note="few trades a year, long flat stretches"),
+    "gold_london": dict(name="Gold London breakout, 1:3 (paper test)", sub="close outside the Asian range, stop at its other side, out after 24h", exp_win="≈44%", exp_r="≈+0.07R after costs", exp_note="unproven, losing runs up to 14"),
     "rr_break_4h": dict(name="4h breakout, 1:3", sub="long, 3×ATR stop, fixed 1:3", exp_win="≈40%", exp_r="≈+0.57R before fees", exp_note="losing runs up to 8"),
     "rr_break_1d": dict(name="Daily breakout, 1:3", sub="long, 3×ATR stop, fixed 1:3", exp_win="≈44%", exp_r="≈+0.62R before fees", exp_note="losing runs up to 14"),
     "rr_yt_st": dict(name="4h Supertrend + 200 EMA, 1:3", sub="stop 1.5×ATR, fixed 1:3", exp_win="≈32%", exp_r="≈+0.27R before fees", exp_note="losing runs up to 17"),
