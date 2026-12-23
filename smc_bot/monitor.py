@@ -24,7 +24,7 @@ STRATS = {
                   exp_win="≈48%", exp_r="≈+1.9R", exp_note="few trades a year, long flat stretches"),
     "rr_break_4h": dict(name="4h breakout, 1:3", sub="long, 3×ATR stop, fixed 1:3", exp_win="≈40%", exp_r="≈+0.57R before fees", exp_note="losing runs up to 8"),
     "rr_break_1d": dict(name="Daily breakout, 1:3", sub="long, 3×ATR stop, fixed 1:3", exp_win="≈44%", exp_r="≈+0.62R before fees", exp_note="losing runs up to 14"),
-    "rr_yt_st": dict(name="4h Supertrend + 200 EMA, 1:3", sub="stop 1.5×ATR, fixed 1:3", exp_win="≈32%", exp_r="≈+0.27R before fees", exp_note="losing runs up to 16"),
+    "rr_yt_st": dict(name="4h Supertrend + 200 EMA, 1:3", sub="stop 1.5×ATR, fixed 1:3", exp_win="≈32%", exp_r="≈+0.27R before fees", exp_note="losing runs up to 17"),
     "rr_yt_vol": dict(name="3h volatility breakout, 1:3", sub="stop 2×ATR, fixed 1:3", exp_win="≈31%", exp_r="≈+0.22R before fees", exp_note="losing runs up to 21"),
     "rr_yt_zone": dict(name="15m supply/demand zone with 4h trend, 1:3", sub="limit at the zone, stop past it", exp_win="≈31%", exp_r="≈+0.25R before fees, about +0.08R after", exp_note="losing runs up to 17"),
     "rr_crt_d1": dict(name="Daily CRT with 4h trend, 1:3", sub="stop beyond the sweep", exp_win="≈36%", exp_r="≈+0.39R before fees", exp_note="losing runs up to 13"),

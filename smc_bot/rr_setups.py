@@ -38,7 +38,7 @@ EVIDENCE = {
     "rr_break_1d": (0, "daily 20-day breakout", "90D", [(2, 48, 0.42, 0.01), (3, 44, 0.62, 0.01)], 81, 14),
     "rr_break_4h": (1, "4h 120-bar breakout", "40D", [(2, 46, 0.36, 0.02), (3, 40, 0.57, 0.02)], 180, 8),
     # From YouTube and GitHub (yt_setups.py). Also profitable on 7 coins never used to pick them, so they rank above the CRT setups.
-    "rr_yt_st": (2, "4h Supertrend flip with the 200 EMA", "83D", [(2, 41, 0.22, 0.04), (3, 32, 0.27, 0.04)], 246, 16),
+    "rr_yt_st": (2, "4h Supertrend flip with the 200 EMA", "83D", [(2, 41, 0.22, 0.04), (3, 32, 0.27, 0.04)], 246, 17),
     "rr_yt_vol": (3, "3h volatility breakout (all five coins)", "62D", [(2, 38, 0.13, 0.03), (3, 31, 0.22, 0.03)], 1340, 21),
     "rr_yt_zone": (4, "15m supply/demand zone with the 4h trend", "5D", [(2, 39, 0.18, 0.17), (3, 31, 0.25, 0.17)], 596, 17),
     "rr_crt_d1": (5, "daily CRT with the 4h trend", "10D", [(2, 40, 0.19, 0.05), (3, 36, 0.39, 0.05)], 118, 13),
