@@ -88,6 +88,11 @@ def run():
         found = rr_setups.scan(log, since)
     except Exception as e:
         log.append(f"rr error: {e}")
+    try:
+        from . import gold_london
+        gold_london.scan(log)  # paper only, never alerted
+    except Exception as e:
+        log.append(f"gold error: {e}")
     s = P._load()
     cl = pd.DataFrame(s["closed"])
     summ = {"time_utc": datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M"), "balance": round(s["balance"], 2),
