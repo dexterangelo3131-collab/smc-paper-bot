@@ -70,3 +70,4 @@
 {"time_utc": "2026-12-25 02:24", "balance": 1000.19, "open": 0, "closed": 5, "m15": "n=5 win 80% avg +0.01R"}
 {"time_utc": "2026-12-25 10:13", "balance": 1000.19, "open": 0, "closed": 5, "m15": "n=5 win 80% avg +0.01R"}
 {"time_utc": "2026-12-25 17:37", "balance": 1000.19, "open": 0, "closed": 5, "m15": "n=5 win 80% avg +0.01R"}  | ptrend4h_ls ETH-USDT: missed LONG breakout of 2026-12-25 08:00:00+00:00 while the bot was off (no late entry: price back inside the range)
+{"time_utc": "2026-12-25 22:44", "balance": 1000.19, "open": 0, "closed": 5, "m15": "n=5 win 80% avg +0.01R"}
