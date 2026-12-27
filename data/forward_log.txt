@@ -79,3 +79,4 @@
 {"time_utc": "2026-12-27 07:01", "balance": 1000.19, "open": 1, "closed": 5, "m15": "n=5 win 80% avg +0.01R"}
 {"time_utc": "2026-12-27 14:24", "balance": 1000.19, "open": 1, "closed": 5, "m15": "n=5 win 80% avg +0.01R"}
 {"time_utc": "2026-12-27 19:37", "balance": 1000.19, "open": 1, "closed": 5, "m15": "n=5 win 80% avg +0.01R"}
+{"time_utc": "2026-12-27 23:41", "balance": 1000.19, "open": 1, "closed": 5, "m15": "n=5 win 80% avg +0.01R"}
