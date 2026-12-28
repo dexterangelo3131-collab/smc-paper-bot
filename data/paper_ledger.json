@@ -1,23 +1,7 @@
 {
-  "balance": 1000.1852237825861,
+  "balance": 994.5509046454043,
   "risk_pct": 0.5,
-  "open": [
-    {
-      "key": "ltf_sweep|ETH-USDT|2026-12-27 00:00:00+00:00",
-      "strategy": "ltf_sweep",
-      "symbol": "ETH-USDT",
-      "direction": 1,
-      "entry": 1580.61,
-      "stop": 1565.71675,
-      "target": null,
-      "qty": 0.33578474267960184,
-      "risk_usd": 5.000926118912931,
-      "fee_entry": 0.0005,
-      "opened": "2026-12-27 00:15:00+00:00",
-      "expires": null,
-      "note": "candidate: 4h trend bias + 15m sweep->CHoCH long, hold until 4h trend ends"
-    }
-  ],
+  "open": [],
   "closed": [
     {
       "key": "m15|ETH-USDT|2026-12-19 14:15:00+00:00|1",
@@ -128,6 +112,27 @@
       "pnl": 2.2209126039510823,
       "r": 0.44370256410256603,
       "win": true
+    },
+    {
+      "key": "ltf_sweep|ETH-USDT|2026-12-27 00:00:00+00:00",
+      "strategy": "ltf_sweep",
+      "symbol": "ETH-USDT",
+      "direction": 1,
+      "entry": 1580.61,
+      "stop": 1565.71675,
+      "target": null,
+      "qty": 0.33578474267960184,
+      "risk_usd": 5.000926118912931,
+      "fee_entry": 0.0005,
+      "opened": "2026-12-27 00:15:00+00:00",
+      "expires": null,
+      "note": "candidate: 4h trend bias + 15m sweep->CHoCH long, hold until 4h trend ends",
+      "closed": "2026-12-28 01:30:00+00:00",
+      "exit": 1565.71675,
+      "exit_kind": "stop",
+      "pnl": -5.634319137181858,
+      "r": -1.1266551441089097,
+      "win": false
     }
   ]
 }
