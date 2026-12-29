@@ -85,3 +85,4 @@
 {"time_utc": "2026-12-29 00:58", "balance": 994.55, "open": 0, "closed": 6, "ltf_sweep": "n=1 win 0% avg -1.13R", "m15": "n=5 win 80% avg +0.01R"}
 {"time_utc": "2026-12-29 08:06", "balance": 994.55, "open": 0, "closed": 6, "ltf_sweep": "n=1 win 0% avg -1.13R", "m15": "n=5 win 80% avg +0.01R"}
 {"time_utc": "2026-12-29 16:29", "balance": 994.55, "open": 0, "closed": 6, "ltf_sweep": "n=1 win 0% avg -1.13R", "m15": "n=5 win 80% avg +0.01R"}
+{"time_utc": "2026-12-29 22:41", "balance": 994.55, "open": 0, "closed": 6, "ltf_sweep": "n=1 win 0% avg -1.13R", "m15": "n=5 win 80% avg +0.01R"}
