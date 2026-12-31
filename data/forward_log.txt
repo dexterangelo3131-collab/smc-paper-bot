@@ -90,3 +90,4 @@
 {"time_utc": "2026-12-30 11:45", "balance": 994.55, "open": 0, "closed": 6, "ltf_sweep": "n=1 win 0% avg -1.13R", "m15": "n=5 win 80% avg +0.01R"}
 {"time_utc": "2026-12-30 19:24", "balance": 994.55, "open": 0, "closed": 6, "ltf_sweep": "n=1 win 0% avg -1.13R", "m15": "n=5 win 80% avg +0.01R"}
 {"time_utc": "2026-12-31 00:59", "balance": 994.55, "open": 0, "closed": 6, "ltf_sweep": "n=1 win 0% avg -1.13R", "m15": "n=5 win 80% avg +0.01R"}
+{"time_utc": "2026-12-31 07:52", "balance": 994.55, "open": 6, "closed": 6, "ltf_sweep": "n=1 win 0% avg -1.13R", "m15": "n=5 win 80% avg +0.01R"}  | OPEN ptrend4h BTC-USDT LONG @ 51110, stop 48537; OPEN ptrend4h ETH-USDT LONG @ 1644.5, stop 1554.8; OPEN ptrend4h BNB-USDT LONG @ 476.63, stop 458.4; OPEN ptrend4h_ls BTC-USDT LONG @ 51110, stop 48537; OPEN ptrend4h_ls ETH-USDT LONG @ 1644.5, stop 1554.8; OPEN ptrend4h_ls BNB-USDT LONG @ 476.63, stop 458.4
