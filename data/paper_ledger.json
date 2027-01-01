@@ -1,5 +1,5 @@
 {
-  "balance": 980.3881247167012,
+  "balance": 975.8629739023738,
   "risk_pct": 0.5,
   "open": [
     {
@@ -16,21 +16,6 @@
       "opened": "2026-12-31 04:00:00+00:00",
       "expires": null,
       "note": "candidate: 20d breakout on 4h bars, 3 ATR(4h) trail"
-    },
-    {
-      "key": "ptrend4h_ls|BTC-USDT|2026-12-31 00:00:00+00:00",
-      "strategy": "ptrend4h_ls",
-      "symbol": "BTC-USDT",
-      "direction": 1,
-      "entry": 51109.7,
-      "stop": 48744.685,
-      "target": null,
-      "qty": 0.0019330322751187157,
-      "risk_usd": 4.972754523227022,
-      "fee_entry": 0.0005,
-      "opened": "2026-12-31 04:00:00+00:00",
-      "expires": null,
-      "note": "candidate: 4h 120-bar breakout long, 3 ATR(4h) trail"
     },
     {
       "key": "ptrend4h_ls|ETH-USDT|2026-12-31 00:00:00+00:00",
@@ -241,6 +226,27 @@
       "exit_kind": "stop",
       "pnl": -4.8762872178460634,
       "r": -0.980600831002139,
+      "win": false
+    },
+    {
+      "key": "ptrend4h_ls|BTC-USDT|2026-12-31 00:00:00+00:00",
+      "strategy": "ptrend4h_ls",
+      "symbol": "BTC-USDT",
+      "direction": 1,
+      "entry": 51109.7,
+      "stop": 48828.475,
+      "target": null,
+      "qty": 0.0019330322751187157,
+      "risk_usd": 4.972754523227022,
+      "fee_entry": 0.0005,
+      "opened": "2026-12-31 04:00:00+00:00",
+      "expires": null,
+      "note": "candidate: 4h 120-bar breakout long, 3 ATR(4h) trail",
+      "closed": "2026-12-31 16:45:00+00:00",
+      "exit": 48828.475,
+      "exit_kind": "stop",
+      "pnl": -4.525150814327386,
+      "r": -0.9099887784910872,
       "win": false
     }
   ]
