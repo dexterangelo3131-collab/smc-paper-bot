@@ -231,3 +231,4 @@ time,currency,impact,event,forecast,previous
 2027-01-01 08:00:00+00:00,GBP,Holiday,Bank Holiday,,
 2027-01-01 13:00:00+00:00,CAD,Holiday,Bank Holiday,,
 2027-01-01 13:00:00+00:00,USD,Holiday,Bank Holiday,,
+2027-01-02 14:00:00+00:00,USD,Medium,President Trump Speaks,,
