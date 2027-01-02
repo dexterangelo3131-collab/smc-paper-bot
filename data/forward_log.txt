@@ -96,3 +96,4 @@
 {"time_utc": "2027-01-01 03:44", "balance": 980.39, "open": 3, "closed": 9, "ltf_sweep": "n=1 win 0% avg -1.13R", "m15": "n=5 win 80% avg +0.01R", "ptrend4h": "n=2 win 0% avg -0.93R", "ptrend4h_ls": "n=1 win 0% avg -0.98R"}
 {"time_utc": "2027-01-01 12:33", "balance": 975.86, "open": 2, "closed": 10, "ltf_sweep": "n=1 win 0% avg -1.13R", "m15": "n=5 win 80% avg +0.01R", "ptrend4h": "n=2 win 0% avg -0.93R", "ptrend4h_ls": "n=2 win 0% avg -0.95R"}
 {"time_utc": "2027-01-01 20:48", "balance": 975.86, "open": 2, "closed": 10, "ltf_sweep": "n=1 win 0% avg -1.13R", "m15": "n=5 win 80% avg +0.01R", "ptrend4h": "n=2 win 0% avg -0.93R", "ptrend4h_ls": "n=2 win 0% avg -0.95R"}
+{"time_utc": "2027-01-02 01:55", "balance": 966.33, "open": 0, "closed": 12, "ltf_sweep": "n=1 win 0% avg -1.13R", "m15": "n=5 win 80% avg +0.01R", "ptrend4h": "n=3 win 0% avg -0.94R", "ptrend4h_ls": "n=3 win 0% avg -0.95R"}

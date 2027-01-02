@@ -1,38 +1,7 @@
 {
-  "balance": 975.8629739023738,
+  "balance": 966.3307617496895,
   "risk_pct": 0.5,
-  "open": [
-    {
-      "key": "ptrend4h|ETH-USDT|2026-12-31 00:00:00+00:00",
-      "strategy": "ptrend4h",
-      "symbol": "ETH-USDT",
-      "direction": 1,
-      "entry": 1644.47,
-      "stop": 1560.4434999999999,
-      "target": null,
-      "qty": 0.0554506018491176,
-      "risk_usd": 4.972754523227022,
-      "fee_entry": 0.0005,
-      "opened": "2026-12-31 04:00:00+00:00",
-      "expires": null,
-      "note": "candidate: 20d breakout on 4h bars, 3 ATR(4h) trail"
-    },
-    {
-      "key": "ptrend4h_ls|ETH-USDT|2026-12-31 00:00:00+00:00",
-      "strategy": "ptrend4h_ls",
-      "symbol": "ETH-USDT",
-      "direction": 1,
-      "entry": 1644.47,
-      "stop": 1560.4209999999998,
-      "target": null,
-      "qty": 0.0554506018491176,
-      "risk_usd": 4.972754523227022,
-      "fee_entry": 0.0005,
-      "opened": "2026-12-31 04:00:00+00:00",
-      "expires": null,
-      "note": "candidate: 4h 120-bar breakout long, 3 ATR(4h) trail"
-    }
-  ],
+  "open": [],
   "closed": [
     {
       "key": "m15|ETH-USDT|2026-12-19 14:15:00+00:00|1",
@@ -247,6 +216,48 @@
       "exit_kind": "stop",
       "pnl": -4.525150814327386,
       "r": -0.9099887784910872,
+      "win": false
+    },
+    {
+      "key": "ptrend4h|ETH-USDT|2026-12-31 00:00:00+00:00",
+      "strategy": "ptrend4h",
+      "symbol": "ETH-USDT",
+      "direction": 1,
+      "entry": 1644.47,
+      "stop": 1560.4434999999999,
+      "target": null,
+      "qty": 0.0554506018491176,
+      "risk_usd": 4.972754523227022,
+      "fee_entry": 0.0005,
+      "opened": "2026-12-31 04:00:00+00:00",
+      "expires": null,
+      "note": "candidate: 20d breakout on 4h bars, 3 ATR(4h) trail",
+      "closed": "2027-01-01 21:30:00+00:00",
+      "exit": 1560.4434999999999,
+      "exit_kind": "stop",
+      "pnl": -4.765482693744879,
+      "r": -0.9583185076773836,
+      "win": false
+    },
+    {
+      "key": "ptrend4h_ls|ETH-USDT|2026-12-31 00:00:00+00:00",
+      "strategy": "ptrend4h_ls",
+      "symbol": "ETH-USDT",
+      "direction": 1,
+      "entry": 1644.47,
+      "stop": 1560.4209999999998,
+      "target": null,
+      "qty": 0.0554506018491176,
+      "risk_usd": 4.972754523227022,
+      "fee_entry": 0.0005,
+      "opened": "2026-12-31 04:00:00+00:00",
+      "expires": null,
+      "note": "candidate: 4h 120-bar breakout long, 3 ATR(4h) trail",
+      "closed": "2027-01-01 21:30:00+00:00",
+      "exit": 1560.4209999999998,
+      "exit_kind": "stop",
+      "pnl": -4.7667294589395075,
+      "r": -0.9585692269093113,
       "win": false
     }
   ]
